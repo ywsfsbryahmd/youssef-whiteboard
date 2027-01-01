@@ -1,13 +1,13 @@
 import React from "react";
 import { Composition } from "remotion";
-import { QaryatProWidescreen } from "./pro/QaryatProWidescreen";
+import { QaryatProV2 } from "./pro/QaryatProV2";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
       <Composition
-        id="QaryatProWidescreen"
-        component={QaryatProWidescreen}
+        id="QaryatProV2"
+        component={QaryatProV2}
         durationInFrames={9105}
         fps={30}
         width={1920}
