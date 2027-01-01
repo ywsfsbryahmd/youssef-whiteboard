@@ -1,1 +1,195 @@
+name: Setup & Test Whiteboard Studio
 
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/setup-studio.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  setup-and-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Create project files
+        run: |
+          mkdir -p src projects/ezbet-elmasry
+
+          cat << 'EOF' > .gitignore
+          node_modules/
+          out/
+          EOF
+
+          cat << 'EOF' > tsconfig.json
+          {
+            "compilerOptions": {
+              "target": "ES2022",
+              "module": "ES2022",
+              "moduleResolution": "bundler",
+              "jsx": "react-jsx",
+              "strict": true,
+              "esModuleInterop": true,
+              "skipLibCheck": true,
+              "noEmit": true
+            },
+            "include": ["src"]
+          }
+          EOF
+
+          cat << 'EOF' > src/index.ts
+          import { registerRoot } from "remotion";
+          import { RemotionRoot } from "./Root";
+
+          registerRoot(RemotionRoot);
+          EOF
+
+          cat << 'EOF' > src/Root.tsx
+          import React from "react";
+          import { Composition } from "remotion";
+          import { TestWhiteboard } from "./TestWhiteboard";
+
+          export const RemotionRoot: React.FC = () => {
+            return (
+              <>
+                <Composition
+                  id="TestWhiteboard"
+                  component={TestWhiteboard}
+                  durationInFrames={150}
+                  fps={30}
+                  width={1080}
+                  height={1920}
+                />
+              </>
+            );
+          };
+          EOF
+
+          cat << 'EOF' > src/TestWhiteboard.tsx
+          import React from "react";
+          import { AbsoluteFill, interpolate, useCurrentFrame } from "remotion";
+          import { evolvePath, getLength, getPointAtLength } from "@remotion/paths";
+          import { loadFont } from "@remotion/google-fonts/Cairo";
+
+          const { fontFamily } = loadFont();
+
+          const HOUSE_PATH =
+            "M 240 860 L 540 620 L 840 860 L 840 1200 L 240 1200 Z M 470 1200 L 470 1010 L 610 1010 L 610 1200";
+
+          export const TestWhiteboard: React.FC = () => {
+            const frame = useCurrentFrame();
+
+            const drawProgress = interpolate(frame, [10, 100], [0, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            });
+
+            const textOpacity = interpolate(frame, [95, 120], [0, 1], {
+              extrapolateLeft: "clamp",
+              extrapolateRight: "clamp",
+            });
+
+            const evolution = evolvePath(drawProgress, HOUSE_PATH);
+            const totalLen = getLength(HOUSE_PATH);
+            const penPos = getPointAtLength(HOUSE_PATH, drawProgress * totalLen);
+            const showPen = drawProgress > 0 && drawProgress < 1;
+
+            return (
+              <AbsoluteFill
+                style={{
+                  backgroundColor: "#FAF8F5",
+                  fontFamily,
+                  justifyContent: "center",
+                  alignItems: "center",
+                }}
+              >
+                <svg width="1080" height="1920" viewBox="0 0 1080 1920">
+                  <path
+                    d={HOUSE_PATH}
+                    fill="none"
+                    stroke="#1E293B"
+                    strokeWidth={12}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray={evolution.strokeDasharray}
+                    strokeDashoffset={evolution.strokeDashoffset}
+                  />
+                  {showPen && (
+                    <g transform={`translate(${penPos.x}, ${penPos.y})`}>
+                      <circle cx="0" cy="0" r="10" fill="#0F766E" />
+                      <line
+                        x1="0"
+                        y1="0"
+                        x2="75"
+                        y2="-120"
+                        stroke="#0F766E"
+                        strokeWidth="18"
+                        strokeLinecap="round"
+                      />
+                    </g>
+                  )}
+                </svg>
+
+                <div
+                  dir="rtl"
+                  style={{
+                    position: "absolute",
+                    bottom: 340,
+                    width: "88%",
+                    textAlign: "center",
+                    opacity: textOpacity,
+                    color: "#0F172A",
+                    fontSize: 72,
+                    fontWeight: 700,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  عزبة المصري.. إيد واحدة
+                </div>
+              </AbsoluteFill>
+            );
+          };
+          EOF
+
+      - name: Initialize npm and install Remotion
+        run: |
+          if [ ! -f package.json ]; then
+            npm init -y
+          fi
+          npm install react@18.3.1 react-dom@18.3.1 @types/react@18.3.1 typescript remotion @remotion/cli @remotion/paths @remotion/google-fonts
+
+      - name: Commit initialized project to repository
+        run: |
+          git config user.name "Youssef Whiteboard Bot"
+          git config user.email "actions@github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Initialize Youssef Whiteboard Studio"
+          git push
+
+      - name: Render 5-second test MP4
+        run: |
+          mkdir -p out
+          npx remotion render src/index.ts TestWhiteboard out/test-video.mp4
+
+      - name: Upload MP4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-video-mp4
+          path: out/test-video.mp4
+
+      - name: Publish direct MP4 download in Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "test-v${{ github.run_number }}" out/test-video.mp4 \
+            --title "Test Render #${{ github.run_number }}" \
+            --notes "أول اختبار رندر MP4 من استوديو يوسف للوايت بورد"
