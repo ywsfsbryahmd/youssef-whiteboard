@@ -812,7 +812,7 @@ jobs:
 
                   {SCENES.map((s) => {
                     if (sec < s.startSec - 0.1) return null;
-                    const { drawEnd, line1End, line2End } = getTimings(s);
+                    const { drawEnd, line1End, line2End, hasLine2 } = getTimings(s);
                     const drawP = interpolate(sec, [s.startSec, drawEnd], [0, 1], {
                       extrapolateLeft: "clamp",
                       extrapolateRight: "clamp",
@@ -825,10 +825,12 @@ jobs:
                       extrapolateLeft: "clamp",
                       extrapolateRight: "clamp",
                     });
-                    const line2P = interpolate(sec, [line1End, line2End], [0, 1], {
-                      extrapolateLeft: "clamp",
-                      extrapolateRight: "clamp",
-                    });
+                    const line2P = hasLine2
+                      ? interpolate(sec, [line1End, line2End], [0, 1], {
+                          extrapolateLeft: "clamp",
+                          extrapolateRight: "clamp",
+                        })
+                      : 0;
                     const cardOpacity = interpolate(sec, [s.startSec - 0.1, s.startSec + 0.3], [0, 1], {
                       extrapolateLeft: "clamp",
                       extrapolateRight: "clamp",
@@ -1101,12 +1103,12 @@ jobs:
           };
           ROOT_EOF
 
-      - name: Commit V3.2 source to main
+      - name: Commit V3.3 source to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add src/QaryatRadialV3.tsx src/Root.tsx src/handConfig.json public/hand-anime-long.png || true
-          git diff --cached --quiet || git commit -m "Fix V3.2 long forearm, line-by-line RTL writing, voice pacing, and clean H264 encode"
+          git diff --cached --quiet || git commit -m "Fix V3.3 single-line interpolate guard for Chunk 2"
           git push origin main
 
   render-chunks:
