@@ -1,0 +1,61 @@
+name: Stitch Final Video (30s)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/stitch-final.yml"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  stitch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Download already-rendered 4 chunks from latest run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_ID=$(gh run list --workflow="render-qaryat-elmasry.yml" --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "Downloading chunks from Run ID: $RUN_ID"
+          mkdir -p chunks out
+          gh run download "$RUN_ID" -D chunks
+          ls -la chunks/*
+
+      - name: Stitch 4 chunks and add voiceover
+        run: |
+          cat << 'EOF' > concat_list.txt
+          file 'chunks/chunk-0/chunk_0.mp4'
+          file 'chunks/chunk-1/chunk_1.mp4'
+          file 'chunks/chunk-2/chunk_2.mp4'
+          file 'chunks/chunk-3/chunk_3.mp4'
+          EOF
+
+          ffmpeg -y -f concat -safe 0 -i concat_list.txt -c copy out/silent.mp4
+          ffmpeg -y -i out/silent.mp4 -i public/voiceover.mp3 \
+            -c:v copy -c:a aac -b:a 192k \
+            -movflags +faststart -shortest \
+            out/qaryat-elmasry-final.mp4
+          ls -lh out/qaryat-elmasry-final.mp4
+
+      - name: Upload Final MP4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qaryat-elmasry-final-mp4
+          path: out/qaryat-elmasry-final.mp4
+
+      - name: Publish direct MP4 download in Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "qaryat-elmasry-final-${{ github.run_number }}" out/qaryat-elmasry-final.mp4 \
+            --title "قرية المصري — إيد واحدة (الفيديو النهائي)" \
+            --notes "الفيديو النهائي الكامل 1080x1920 @ 30fps جاهز للنشر على فيسبوك"
