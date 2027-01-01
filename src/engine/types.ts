@@ -22,6 +22,7 @@ export interface WhiteboardObject {
   fills?: FillItem[];
   label?: {
     text: string;
+    subtext?: string;
     x: number;
     y: number;
     fontSize?: number;
@@ -34,4 +35,11 @@ export interface CameraKeyframe {
   x: number;
   y: number;
   zoom: number;
+}
+
+export interface CaptionItem {
+  startSec: number;
+  endSec: number;
+  text: string;
+  accentColor?: string;
 }
