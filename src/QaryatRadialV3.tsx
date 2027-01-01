@@ -39,7 +39,6 @@ interface SceneNode {
   h: number;
   startSec: number;
   endSec: number;
-  drawSec: number;
   hasRedX?: boolean;
 }
 
@@ -52,7 +51,7 @@ const SCENES: SceneNode[] = [
     caption: "إيد واحدة في الحلوة والمُرة",
     subcaption: "روح التعاون والأخوة بين أهل القرية",
     x: 1110, y: 245, w: 970, h: 415,
-    startSec: 2.8, endSec: 18.4, drawSec: 9.5,
+    startSec: 2.8, endSec: 18.4,
   },
   {
     id: "s02",
@@ -62,7 +61,7 @@ const SCENES: SceneNode[] = [
     caption: "مقترح جميل بعد خطبة الجمعة",
     subcaption: "تأسيس جمعية مستقلة للمياتم وحالات الوفاة",
     x: 80, y: 245, w: 970, h: 415,
-    startSec: 18.4, endSec: 36.0, drawSec: 10.5,
+    startSec: 18.4, endSec: 36.0,
   },
   {
     id: "s03",
@@ -72,7 +71,7 @@ const SCENES: SceneNode[] = [
     caption: "نقف جنب بعض في الوفاة والمرض",
     subcaption: "نشيل الهم والمصاريف عن أهل المتوفى",
     x: 1420, y: 700, w: 660, h: 405,
-    startSec: 36.0, endSec: 75.0, drawSec: 20.0,
+    startSec: 36.0, endSec: 75.0,
   },
   {
     id: "s04",
@@ -82,7 +81,7 @@ const SCENES: SceneNode[] = [
     caption: "مستقلة وتجمع كل العائلات",
     subcaption: "ملهاش علاقة بالجمعيات الصغيرة — عيلة واحدة",
     x: 80, y: 700, w: 660, h: 405,
-    startSec: 75.0, endSec: 105.5, drawSec: 16.5,
+    startSec: 75.0, endSec: 103.5,
   },
   {
     id: "s05",
@@ -92,7 +91,7 @@ const SCENES: SceneNode[] = [
     caption: "مثال للنقاش: 100 جنيه شهريًا",
     subcaption: "اشتراك بسيط نعمل بيه مشاريع كبيرة للقرية",
     x: 1420, y: 1145, w: 660, h: 405,
-    startSec: 105.5, endSec: 133.5, drawSec: 15.5,
+    startSec: 105.5, endSec: 133.5,
   },
   {
     id: "s06c",
@@ -102,7 +101,7 @@ const SCENES: SceneNode[] = [
     caption: "مبلغ بسيط يتحول لصدقة جارية",
     subcaption: "أثره كبير جدًا لما نتجمع كلنا مع بعض",
     x: 80, y: 1145, w: 660, h: 405,
-    startSec: 133.5, endSec: 148.4, drawSec: 8.5,
+    startSec: 133.5, endSec: 148.4,
     hasRedX: true,
   },
   {
@@ -112,7 +111,7 @@ const SCENES: SceneNode[] = [
     badge: "المقابر والإنارة",
     caption: "تنظيف المقابر وإنارتها بالكهرباء",
     x: 1420, y: 1590, w: 660, h: 330,
-    startSec: 148.4, endSec: 161.0, drawSec: 7.5,
+    startSec: 148.4, endSec: 161.0,
   },
   {
     id: "s08",
@@ -121,7 +120,7 @@ const SCENES: SceneNode[] = [
     badge: "الشوارع والمساجد",
     caption: "نظافة قريتنا ورعاية بيوت الله",
     x: 750, y: 1590, w: 640, h: 330,
-    startSec: 161.0, endSec: 173.0, drawSec: 7.5,
+    startSec: 161.0, endSec: 173.0,
   },
   {
     id: "s09a",
@@ -130,7 +129,7 @@ const SCENES: SceneNode[] = [
     badge: "دعم المريض",
     caption: "علاج غير القادر",
     x: 515, y: 1648, w: 195, h: 255,
-    startSec: 173.0, endSec: 177.8, drawSec: 3.0,
+    startSec: 173.0, endSec: 177.8,
   },
   {
     id: "s09b",
@@ -139,7 +138,7 @@ const SCENES: SceneNode[] = [
     badge: "الأسرة المتعسرة",
     caption: "مساعدة المحتاج",
     x: 302, y: 1648, w: 195, h: 255,
-    startSec: 177.8, endSec: 182.6, drawSec: 3.0,
+    startSec: 177.8, endSec: 182.6,
   },
   {
     id: "s09c",
@@ -148,7 +147,7 @@ const SCENES: SceneNode[] = [
     badge: "تزويج اليتيمات",
     caption: "تجهيز وفرحة بيت",
     x: 90, y: 1648, w: 195, h: 255,
-    startSec: 182.6, endSec: 202.0, drawSec: 9.5,
+    startSec: 182.6, endSec: 200.2,
   },
   {
     id: "s10",
@@ -158,7 +157,7 @@ const SCENES: SceneNode[] = [
     caption: "إدارة واضحة وحسابات معلنة",
     subcaption: "كل جنيه رايح فين قدام أهل القرية",
     x: 1420, y: 1955, w: 660, h: 355,
-    startSec: 202.0, endSec: 217.6, drawSec: 9.5,
+    startSec: 202.0, endSec: 217.6,
   },
   {
     id: "s11h1",
@@ -167,7 +166,7 @@ const SCENES: SceneNode[] = [
     badge: "حديث شريف",
     caption: "«المُؤْمِنُ لِلْمُؤْمِنِ كَالْبُنْيَانِ يَشُدُّ بَعْضُهُ بَعْضًا»",
     x: 750, y: 1955, w: 640, h: 355,
-    startSec: 217.6, endSec: 238.0, drawSec: 11.5,
+    startSec: 217.6, endSec: 238.0,
   },
   {
     id: "s12h2",
@@ -177,7 +176,7 @@ const SCENES: SceneNode[] = [
     caption: "«مَثَلُ الْمُؤْمِنِينَ فِي تَوَادِّهِمْ وَتَرَاحُمِهِمْ كَالْجَسَدِ»",
     subcaption: "إِذَا اشْتَكَى مِنْهُ عُضْوٌ تَدَاعَى لَهُ سَائِرُ الْجَسَدِ",
     x: 80, y: 1955, w: 640, h: 355,
-    startSec: 238.0, endSec: 253.5, drawSec: 9.5,
+    startSec: 238.0, endSec: 253.5,
   },
   {
     id: "s13",
@@ -187,7 +186,7 @@ const SCENES: SceneNode[] = [
     caption: "نسيب لأولادنا قرية عنوانها المحبة",
     subcaption: "في الأفراح والأحزان قلب واحد",
     x: 1110, y: 2345, w: 970, h: 315,
-    startSec: 253.5, endSec: 275.5, drawSec: 12.5,
+    startSec: 253.5, endSec: 275.5,
   },
   {
     id: "s14",
@@ -197,9 +196,18 @@ const SCENES: SceneNode[] = [
     caption: "قرية المصري عيلة واحدة — شاركنا برأيك",
     subcaption: "ربنا يجمع قلوبنا على الخير ويديم المحبة",
     x: 80, y: 2345, w: 970, h: 315,
-    startSec: 275.5, endSec: 287.2, drawSec: 7.5,
+    startSec: 275.5, endSec: 287.2,
   },
 ];
+
+function getTimings(s: SceneNode) {
+  const total = Math.max(2.0, s.endSec - s.startSec);
+  const hasLine2 = Boolean(s.subcaption) || s.type === "mini";
+  const drawEnd = s.startSec + total * (hasLine2 ? 0.68 : 0.78);
+  const line1End = hasLine2 ? s.startSec + total * 0.82 : s.startSec + total * 0.94;
+  const line2End = s.startSec + total * 0.94;
+  return { drawEnd, line1End, line2End, hasLine2 };
+}
 
 interface ArrowDef {
   d: string;
@@ -211,11 +219,11 @@ interface ArrowDef {
 }
 const ARROWS: ArrowDef[] = [
   { d: "M 1220 960 Q 1340 790 1440 665", p0: [1220, 960], p1: [1340, 790], p2: [1440, 665], startSec: 1.7, durSec: 0.9 },
-  { d: "M 940 960 Q 820 790 720 665", p0: [940, 960], p1: [820, 790], p2: [720, 665], startSec: 17.8, durSec: 0.7 },
+  { d: "M 940 960 Q 820 790 720 665", p0: [940, 960], p1: [820, 790], p2: [720, 665], startSec: 17.8, durSec: 0.6 },
   { d: "M 1352 1030 Q 1390 1005 1416 985", p0: [1352, 1030], p1: [1390, 1005], p2: [1416, 985], startSec: 35.4, durSec: 0.6 },
   { d: "M 808 1030 Q 770 1005 744 985", p0: [808, 1030], p1: [770, 1005], p2: [744, 985], startSec: 74.4, durSec: 0.6 },
-  { d: "M 1352 1245 Q 1390 1265 1416 1280", p0: [1352, 1245], p1: [1390, 1265], p2: [1416, 1280], startSec: 105.0, durSec: 0.6 },
-  { d: "M 808 1245 Q 770 1265 744 1280", p0: [808, 1245], p1: [770, 1265], p2: [744, 1280], startSec: 133.0, durSec: 0.6 },
+  { d: "M 1352 1245 Q 1390 1265 1416 1280", p0: [1352, 1245], p1: [1390, 1265], p2: [1416, 1280], startSec: 105.0, durSec: 0.5 },
+  { d: "M 808 1245 Q 770 1265 744 1280", p0: [808, 1245], p1: [770, 1265], p2: [744, 1280], startSec: 133.0, durSec: 0.5 },
   { d: "M 1750 1554 Q 1750 1570 1750 1586", p0: [1750, 1554], p1: [1750, 1570], p2: [1750, 1586], startSec: 147.9, durSec: 0.5 },
   { d: "M 1416 1755 Q 1405 1755 1394 1755", p0: [1416, 1755], p1: [1405, 1755], p2: [1394, 1755], startSec: 160.5, durSec: 0.5 },
   { d: "M 746 1755 Q 735 1755 724 1755", p0: [746, 1755], p1: [735, 1755], p2: [724, 1755], startSec: 172.5, durSec: 0.5 },
@@ -369,6 +377,7 @@ const StrokeMaskedArtwork: React.FC<{
             objectFit: "contain",
             opacity: colorProgress,
             mixBlendMode: "multiply",
+            filter: "contrast(1.06) brightness(1.05)",
           }}
         />
       )}
@@ -389,21 +398,21 @@ export const QaryatRadialV3: React.FC = () => {
     { t: 18.8, cx: 565, cy: 410, scale: 1.05 },
     { t: 35.0, cx: 565, cy: 410, scale: 1.05 },
     { t: 36.2, cx: 1750, cy: 902, scale: 1.45 },
-    { t: 73.5, cx: 1750, cy: 902, scale: 1.45 },
+    { t: 73.8, cx: 1750, cy: 902, scale: 1.45 },
     { t: 75.0, cx: 410, cy: 902, scale: 1.45 },
-    { t: 102.5, cx: 410, cy: 902, scale: 1.45 },
+    { t: 102.8, cx: 410, cy: 902, scale: 1.45 },
     { t: 103.8, cx: 1080, cy: 860, scale: 0.56 },
     { t: 104.8, cx: 1080, cy: 860, scale: 0.56 },
     { t: 106.0, cx: 1750, cy: 1348, scale: 1.45 },
     { t: 132.5, cx: 1750, cy: 1348, scale: 1.45 },
     { t: 133.8, cx: 410, cy: 1348, scale: 1.45 },
-    { t: 147.2, cx: 410, cy: 1348, scale: 1.45 },
+    { t: 147.4, cx: 410, cy: 1348, scale: 1.45 },
     { t: 148.6, cx: 1750, cy: 1755, scale: 1.5 },
     { t: 160.2, cx: 1750, cy: 1755, scale: 1.5 },
     { t: 161.4, cx: 1070, cy: 1755, scale: 1.5 },
     { t: 172.2, cx: 1070, cy: 1755, scale: 1.5 },
     { t: 173.3, cx: 400, cy: 1755, scale: 1.52 },
-    { t: 199.5, cx: 400, cy: 1755, scale: 1.52 },
+    { t: 199.8, cx: 400, cy: 1755, scale: 1.52 },
     { t: 200.6, cx: 1080, cy: 1500, scale: 0.55 },
     { t: 201.4, cx: 1080, cy: 1500, scale: 0.55 },
     { t: 202.4, cx: 1750, cy: 2132, scale: 1.48 },
@@ -415,7 +424,7 @@ export const QaryatRadialV3: React.FC = () => {
     { t: 253.8, cx: 1595, cy: 2502, scale: 1.1 },
     { t: 274.5, cx: 1595, cy: 2502, scale: 1.1 },
     { t: 275.8, cx: 565, cy: 2502, scale: 1.1 },
-    { t: 286.2, cx: 565, cy: 2502, scale: 1.1 },
+    { t: 286.6, cx: 565, cy: 2502, scale: 1.1 },
     { t: 288.5, cx: 1080, cy: 1350, scale: 0.5 },
     { t: 303.5, cx: 1080, cy: 1350, scale: 0.5 },
   ];
@@ -444,7 +453,7 @@ export const QaryatRadialV3: React.FC = () => {
   cx = Math.max(halfW, Math.min(BOARD_W - halfW, cx));
   cy = Math.max(halfH, Math.min(BOARD_H - halfH, cy));
 
-  const hubTextP = interpolate(sec, [0.1, 1.2], [0, 1], {
+  const hubTextP = interpolate(sec, [0.1, 1.1], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -457,11 +466,11 @@ export const QaryatRadialV3: React.FC = () => {
   let handY = -9999;
   let handVisible = false;
 
-  if (sec >= 0.1 && sec <= 1.2) {
+  if (sec >= 0.1 && sec <= 1.1) {
     handX = 1235 - hubTextP * 310;
-    handY = 1140 + Math.sin(frame * 1.1) * 8;
+    handY = 1140 + Math.sin(frame * 1.1) * 7;
     handVisible = true;
-  } else if (sec > 1.2 && sec <= 1.6) {
+  } else if (sec > 1.1 && sec <= 1.6) {
     handX = 1190 - hubSubP * 220;
     handY = 1225 + Math.sin(frame * 1.1) * 5;
     handVisible = true;
@@ -482,9 +491,9 @@ export const QaryatRadialV3: React.FC = () => {
 
   if (!handVisible) {
     for (const s of SCENES) {
-      const capDur = s.type === "mini" ? 0.9 : 1.6;
-      if (sec >= s.startSec && sec <= s.startSec + s.drawSec) {
-        const p = (sec - s.startSec) / s.drawSec;
+      const { drawEnd, line1End, line2End, hasLine2 } = getTimings(s);
+      if (sec >= s.startSec && sec <= drawEnd) {
+        const p = (sec - s.startSec) / Math.max(0.1, drawEnd - s.startSec);
         const tip = getStrokeTip(s.key, p, getArtBox(s));
         if (tip.active) {
           handX = tip.x;
@@ -492,13 +501,22 @@ export const QaryatRadialV3: React.FC = () => {
           handVisible = true;
         }
         break;
-      } else if (sec > s.startSec + s.drawSec && sec <= s.startSec + s.drawSec + capDur) {
-        const wp = (sec - (s.startSec + s.drawSec)) / capDur;
-        const lineW = s.type === "mini" ? s.w * 0.72 : s.w * 0.62;
+      } else if (sec > drawEnd && sec <= line1End) {
+        const wp = (sec - drawEnd) / Math.max(0.1, line1End - drawEnd);
+        const lineW = s.type === "mini" ? s.w * 0.7 : s.w * 0.56;
         const startX = s.x + s.w / 2 + lineW / 2;
-        const capY = s.type === "mini" ? s.y + s.h - 46 : s.y + s.h - 58;
+        const y1 = s.type === "mini" ? s.y + s.h - 62 : s.y + s.h - 68;
         handX = startX - wp * lineW;
-        handY = capY + Math.sin(frame * 1.3) * 6;
+        handY = y1 + Math.sin(frame * 1.2) * 5;
+        handVisible = true;
+        break;
+      } else if (hasLine2 && sec > line1End && sec <= line2End) {
+        const wp = (sec - line1End) / Math.max(0.1, line2End - line1End);
+        const lineW = s.type === "mini" ? s.w * 0.68 : s.w * 0.52;
+        const startX = s.x + s.w / 2 + lineW / 2;
+        const y2 = s.type === "mini" ? s.y + s.h - 32 : s.y + s.h - 32;
+        handX = startX - wp * lineW;
+        handY = y2 + Math.sin(frame * 1.2) * 4;
         handVisible = true;
         break;
       }
@@ -512,7 +530,7 @@ export const QaryatRadialV3: React.FC = () => {
   const handRenderH = handConfig.renderH;
   const nibX = handConfig.nibXRatio * handRenderW;
   const nibY = handConfig.nibYRatio * handRenderH;
-  const wiggle = Math.sin(frame * 0.65) * 1.8;
+  const wiggle = Math.sin(frame * 0.65) * 1.5;
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#EAE0C8", overflow: "hidden" }}>
@@ -618,7 +636,6 @@ export const QaryatRadialV3: React.FC = () => {
               fontWeight: 900,
               lineHeight: 1.05,
               marginTop: 18,
-              textShadow: "0 2px 6px rgba(0,0,0,0.3)",
             }}
           >
             قرية المصري
@@ -707,7 +724,6 @@ export const QaryatRadialV3: React.FC = () => {
               backgroundColor: "#FBF6EC",
               border: "3px solid #1F2937",
               borderRadius: 20,
-              boxShadow: "0 4px 12px rgba(20,83,45,0.08)",
             }}
           >
             <div
@@ -732,23 +748,23 @@ export const QaryatRadialV3: React.FC = () => {
 
         {SCENES.map((s) => {
           if (sec < s.startSec - 0.1) return null;
-          const capDur = s.type === "mini" ? 0.9 : 1.6;
-          const drawP = interpolate(sec, [s.startSec, s.startSec + s.drawSec], [0, 1], {
+          const { drawEnd, line1End, line2End } = getTimings(s);
+          const drawP = interpolate(sec, [s.startSec, drawEnd], [0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
           });
-          const colorP = interpolate(
-            sec,
-            [s.startSec + s.drawSec * 0.78, s.startSec + s.drawSec + 0.5],
-            [0, 1],
-            { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-          );
-          const capP = interpolate(
-            sec,
-            [s.startSec + s.drawSec, s.startSec + s.drawSec + capDur],
-            [0, 1],
-            { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-          );
+          const colorP = interpolate(sec, [drawEnd - 1.2, drawEnd + 0.3], [0, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          const line1P = interpolate(sec, [drawEnd, line1End], [0, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
+          const line2P = interpolate(sec, [line1End, line2End], [0, 1], {
+            extrapolateLeft: "clamp",
+            extrapolateRight: "clamp",
+          });
           const cardOpacity = interpolate(sec, [s.startSec - 0.1, s.startSec + 0.3], [0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
@@ -794,7 +810,7 @@ export const QaryatRadialV3: React.FC = () => {
                 <div
                   style={{
                     position: "relative",
-                    clipPath: `inset(0 0 0 ${(1 - capP) * 100}%)`,
+                    clipPath: `inset(0 0 0 ${(1 - line1P) * 100}%)`,
                     fontFamily: amiriFont,
                     fontSize: 28,
                     fontWeight: 700,
@@ -810,7 +826,7 @@ export const QaryatRadialV3: React.FC = () => {
                   <div
                     style={{
                       position: "relative",
-                      clipPath: `inset(0 0 0 ${(1 - capP) * 100}%)`,
+                      clipPath: `inset(0 0 0 ${(1 - line2P) * 100}%)`,
                       fontFamily: amiriFont,
                       fontSize: 22,
                       fontWeight: 700,
@@ -855,7 +871,7 @@ export const QaryatRadialV3: React.FC = () => {
                 />
                 <div
                   style={{
-                    clipPath: `inset(0 0 0 ${(1 - capP) * 100}%)`,
+                    clipPath: `inset(0 0 0 ${(1 - line1P) * 100}%)`,
                     fontSize: 21,
                     fontWeight: 900,
                     color: "#14532D",
@@ -868,7 +884,7 @@ export const QaryatRadialV3: React.FC = () => {
                 </div>
                 <div
                   style={{
-                    clipPath: `inset(0 0 0 ${(1 - capP) * 100}%)`,
+                    clipPath: `inset(0 0 0 ${(1 - line2P) * 100}%)`,
                     fontSize: 17,
                     fontWeight: 700,
                     color: "#374151",
@@ -895,7 +911,6 @@ export const QaryatRadialV3: React.FC = () => {
                 backgroundColor: "#FBF6EC",
                 border: "3.2px solid #1F2937",
                 borderRadius: 22,
-                boxShadow: "0 5px 14px rgba(20,83,45,0.09)",
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
@@ -926,7 +941,7 @@ export const QaryatRadialV3: React.FC = () => {
                   width={artBox.w}
                   height={artBox.h}
                 />
-                {s.hasRedX && capP > 0.05 && (
+                {s.hasRedX && line1P > 0.05 && (
                   <svg
                     width={artBox.w}
                     height={artBox.h}
@@ -938,7 +953,7 @@ export const QaryatRadialV3: React.FC = () => {
                       strokeWidth={18}
                       strokeLinecap="round"
                       strokeDasharray={400}
-                      strokeDashoffset={(1 - capP) * 400}
+                      strokeDashoffset={(1 - line1P) * 400}
                     />
                     <path
                       d={`M ${artBox.w * 0.66} ${artBox.h * 0.14} L ${artBox.w * 0.34} ${artBox.h * 0.86}`}
@@ -946,21 +961,16 @@ export const QaryatRadialV3: React.FC = () => {
                       strokeWidth={18}
                       strokeLinecap="round"
                       strokeDasharray={400}
-                      strokeDashoffset={(1 - Math.max(0, (capP - 0.3) / 0.7)) * 400}
+                      strokeDashoffset={(1 - Math.max(0, (line1P - 0.3) / 0.7)) * 400}
                     />
                   </svg>
                 )}
               </div>
 
-              <div
-                style={{
-                  clipPath: `inset(0 0 0 ${(1 - capP) * 100}%)`,
-                  textAlign: "center",
-                  padding: "4px 18px 0",
-                }}
-              >
+              <div style={{ textAlign: "center", padding: "4px 18px 0" }}>
                 <div
                   style={{
+                    clipPath: `inset(0 0 0 ${(1 - line1P) * 100}%)`,
                     fontSize: 30,
                     fontWeight: 900,
                     color: "#111827",
@@ -972,6 +982,7 @@ export const QaryatRadialV3: React.FC = () => {
                 {s.subcaption && (
                   <div
                     style={{
+                      clipPath: `inset(0 0 0 ${(1 - line2P) * 100}%)`,
                       fontSize: 22,
                       fontWeight: 700,
                       color: "#14532D",
@@ -996,7 +1007,6 @@ export const QaryatRadialV3: React.FC = () => {
               width: handRenderW,
               height: handRenderH,
               pointerEvents: "none",
-              filter: "drop-shadow(0 10px 16px rgba(0,0,0,0.18))",
             }}
           />
         )}
