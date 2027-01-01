@@ -748,7 +748,7 @@ export const QaryatRadialV3: React.FC = () => {
 
         {SCENES.map((s) => {
           if (sec < s.startSec - 0.1) return null;
-          const { drawEnd, line1End, line2End } = getTimings(s);
+          const { drawEnd, line1End, line2End, hasLine2 } = getTimings(s);
           const drawP = interpolate(sec, [s.startSec, drawEnd], [0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
@@ -761,10 +761,12 @@ export const QaryatRadialV3: React.FC = () => {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
           });
-          const line2P = interpolate(sec, [line1End, line2End], [0, 1], {
-            extrapolateLeft: "clamp",
-            extrapolateRight: "clamp",
-          });
+          const line2P = hasLine2
+            ? interpolate(sec, [line1End, line2End], [0, 1], {
+                extrapolateLeft: "clamp",
+                extrapolateRight: "clamp",
+              })
+            : 0;
           const cardOpacity = interpolate(sec, [s.startSec - 0.1, s.startSec + 0.3], [0, 1], {
             extrapolateLeft: "clamp",
             extrapolateRight: "clamp",
