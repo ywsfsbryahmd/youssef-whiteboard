@@ -29,13 +29,34 @@ export interface V4Node {
   lines: TimedLine[];
 }
 
-// Compact 4:5 Portrait Parchment Board (2x of 1080x1350 -> 0.50 scale fills full screen!)
+// Compact 4:5 Portrait Off-White Parchment Board (2x of 1080x1350 -> 0.50 scale fills full screen!)
 export const BOARD_W = 2160;
 export const BOARD_H = 2700;
 export const HUB_CX = 1080;
-export const HUB_CY = 1235;
+export const HUB_CY = 1190;
 export const HUB_RX = 265;
-export const HUB_RY = 125;
+export const HUB_RY = 118;
+
+// Center Greeting written right under "قرية المصري" at the very start (0.5s -> 4.3s)!
+export const CENTER_GREETING: TimedLine = {
+  text: "السَّلَامُ عَلَيْكُمْ يَا أَهْلَ قَرْيَةِ الْمِصْرِي",
+  color: "#14532D",
+  startSec: 0.5,
+  endSec: 4.3,
+  fontSize: 36,
+  weight: 800,
+  underline: true,
+};
+
+// Closing Du'a written cleanly in the center right under the greeting after full-board Zoom-Out!
+export const CENTER_CLOSING: TimedLine = {
+  text: "اللَّهُمَّ بَارِكْ فِي قَرْيَةِ الْمِصْرِي وَأَهْلِهَا",
+  color: "#9A6708",
+  startSec: 292.4,
+  endSec: 298.6,
+  fontSize: 34,
+  weight: 800,
+};
 
 export const V4_NODES: V4Node[] = [
   // === ROW 1 (Top: Greeting + Prof. Sami Tolba + Bereavement Solidarity) ===
@@ -44,17 +65,16 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene01",
     pill: "أهل قرية المصري",
     variant: "card",
-    x: 1410, y: 245, w: 675, h: 430, artH: 235,
-    camStartSec: 0.0,
-    drawStartSec: 4.0,
-    drawDurSec: 7.2,
-    camZoom: 1.48,
+    x: 1410, y: 245, w: 675, h: 425, artH: 235,
+    camStartSec: 4.6,
+    drawStartSec: 5.4,
+    drawDurSec: 6.0,
+    camZoom: 1.50,
     camOffsetY: 10,
     arrowFrom: "hub",
     lines: [
-      { text: "السلام عليكم يا أهل قرية المصري", color: "#14532D", startSec: 0.6, endSec: 3.7, fontSize: 31, weight: 800, underline: true },
-      { text: "أهلنا الطيبين.. إيد واحدة في الحلوة والمُرة", color: "#111827", startSec: 11.6, endSec: 14.7, fontSize: 27, weight: 700 },
-      { text: "روح التعاون والأخوة بين كل أهل القرية", color: "#14532D", startSec: 14.9, endSec: 18.0, fontSize: 26, weight: 700 },
+      { text: "أهلنا الطيبين.. إيد واحدة في الحلوة والمُرة", color: "#14532D", startSec: 11.6, endSec: 14.8, fontSize: 28, weight: 800, underline: true },
+      { text: "روح التعاون والأخوة بين كل أهل القرية", color: "#111827", startSec: 15.0, endSec: 18.0, fontSize: 26, weight: 700 },
     ],
   },
   {
@@ -62,7 +82,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene02",
     pill: "الأستاذ سامي طُلبة",
     variant: "card",
-    x: 742, y: 245, w: 635, h: 430, artH: 235,
+    x: 742, y: 245, w: 635, h: 425, artH: 235,
     camStartSec: 18.4,
     drawStartSec: 19.4,
     drawDurSec: 7.6,
@@ -80,7 +100,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene03",
     pill: "سند وقت الشدة",
     variant: "card",
-    x: 75, y: 245, w: 635, h: 430, artH: 235,
+    x: 75, y: 245, w: 635, h: 425, artH: 235,
     camStartSec: 36.0,
     drawStartSec: 37.2,
     drawDurSec: 14.5,
@@ -100,7 +120,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene04",
     pill: "جمعية للقرية كلها",
     variant: "card",
-    x: 75, y: 730, w: 645, h: 420, artH: 230,
+    x: 75, y: 720, w: 645, h: 420, artH: 230,
     camStartSec: 75.0,
     drawStartSec: 76.2,
     drawDurSec: 13.8,
@@ -118,7 +138,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene05",
     pill: "صندوق التكافل الشهري",
     variant: "card",
-    x: 1440, y: 730, w: 645, h: 420, artH: 230,
+    x: 1440, y: 720, w: 645, h: 420, artH: 230,
     camStartSec: 105.5,
     drawStartSec: 106.8,
     drawDurSec: 13.5,
@@ -136,7 +156,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "el_cigs",
     pill: "تمن علبة سجاير!",
     variant: "card",
-    x: 1485, y: 1200, w: 600, h: 385, artH: 205,
+    x: 1485, y: 1180, w: 600, h: 370, artH: 195,
     camStartSec: 133.5,
     drawStartSec: 134.5,
     drawDurSec: 3.6,
@@ -156,7 +176,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene06",
     pill: "المقابر والإنارة",
     variant: "card",
-    x: 75, y: 1200, w: 600, h: 385, artH: 205,
+    x: 75, y: 1180, w: 600, h: 370, artH: 195,
     camStartSec: 148.4,
     drawStartSec: 149.4,
     drawDurSec: 6.2,
@@ -173,7 +193,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene07",
     pill: "الشوارع والمساجد",
     variant: "card",
-    x: 75, y: 1610, w: 650, h: 375, artH: 195,
+    x: 75, y: 1590, w: 650, h: 390, artH: 205,
     camStartSec: 161.0,
     drawStartSec: 162.0,
     drawDurSec: 6.0,
@@ -186,13 +206,13 @@ export const V4_NODES: V4Node[] = [
     ],
   },
 
-  // === ROW 3 RIGHT (Grouped 3-Mini-Card Strip: مظاهر الخير والتكافل) ===
+  // === ROW 3 RIGHT (Grouped 3-Mini-Card Strip: مظاهر الخير والتكافل — ZERO pill overlap!) ===
   {
     id: "n08a",
     assetId: "el_patient",
     pill: "مساعدة المريض",
     variant: "mini",
-    x: 1690, y: 1632, w: 380, h: 342, artH: 210,
+    x: 1690, y: 1642, w: 380, h: 336, artH: 205,
     camStartSec: 173.0,
     drawStartSec: 173.6,
     drawDurSec: 2.4,
@@ -208,7 +228,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "el_family",
     pill: "الأسرة المتعسرة",
     variant: "mini",
-    x: 1280, y: 1632, w: 380, h: 342, artH: 210,
+    x: 1280, y: 1642, w: 380, h: 336, artH: 205,
     camStartSec: 177.8,
     drawStartSec: 178.4,
     drawDurSec: 2.4,
@@ -224,7 +244,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "el_orphans",
     pill: "تزويج اليتيمات",
     variant: "mini",
-    x: 870, y: 1632, w: 380, h: 342, artH: 210,
+    x: 870, y: 1642, w: 380, h: 336, artH: 205,
     camStartSec: 182.6,
     drawStartSec: 183.4,
     drawDurSec: 4.8,
@@ -243,7 +263,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene09",
     pill: "الشفافية الكاملة",
     variant: "card",
-    x: 1455, y: 2020, w: 630, h: 375, artH: 195,
+    x: 1455, y: 2030, w: 630, h: 375, artH: 195,
     camStartSec: 202.0,
     drawStartSec: 203.2,
     drawDurSec: 7.4,
@@ -260,7 +280,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "el_building",
     pill: "قال ﷺ — البنيان المرصوص",
     variant: "scroll",
-    x: 755, y: 2020, w: 660, h: 375, artH: 175,
+    x: 755, y: 2030, w: 660, h: 375, artH: 175,
     camStartSec: 217.6,
     drawStartSec: 218.8,
     drawDurSec: 9.8,
@@ -277,7 +297,7 @@ export const V4_NODES: V4Node[] = [
     assetId: "el_heart",
     pill: "قال ﷺ — الجسد الواحد",
     variant: "scroll",
-    x: 75, y: 2020, w: 645, h: 375, artH: 160,
+    x: 75, y: 2030, w: 645, h: 375, artH: 160,
     camStartSec: 238.0,
     drawStartSec: 238.8,
     drawDurSec: 2.1,
@@ -291,18 +311,18 @@ export const V4_NODES: V4Node[] = [
     ],
   },
 
-  // === ROW 5 (Bottom Sides flanking Finale: Unity + Open Discussion) ===
+  // === ROW 5 (Clean Bottom Row with Generous Margin inside Border!) ===
   {
     id: "n11",
     assetId: "scene11",
     pill: "معًا في الفرح والشدة",
     variant: "card",
-    x: 75, y: 2425, w: 960, h: 180, artH: 138,
+    x: 75, y: 2440, w: 960, h: 195, artH: 145,
     camStartSec: 253.5,
     drawStartSec: 254.6,
     drawDurSec: 10.5,
     camZoom: 1.48,
-    camOffsetY: -10,
+    camOffsetY: -8,
     arrowFrom: "prev",
     lines: [
       { text: "إيد واحدة في الفرح والشدة", color: "#14532D", startSec: 265.5, endSec: 270.0, fontSize: 28, weight: 800, underline: true },
@@ -314,12 +334,12 @@ export const V4_NODES: V4Node[] = [
     assetId: "scene12",
     pill: "باب النقاش مفتوح",
     variant: "card",
-    x: 1125, y: 2425, w: 960, h: 180, artH: 138,
+    x: 1125, y: 2440, w: 960, h: 195, artH: 145,
     camStartSec: 275.5,
     drawStartSec: 276.5,
     drawDurSec: 5.5,
     camZoom: 1.48,
-    camOffsetY: -10,
+    camOffsetY: -8,
     arrowFrom: "prev",
     lines: [
       { text: "باب النقاش مفتوح لكل أهل القرية", color: "#1D4ED8", startSec: 282.2, endSec: 284.6, fontSize: 27, weight: 800, underline: true },
