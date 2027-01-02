@@ -1,4 +1,4 @@
-name: Render Qaryat El-Masry V4.1 (0px Auto-Nib Letter-by-Letter & Off-White Board)
+name: Render Qaryat El-Masry V4.2 (0px Auto-Nib Letter-by-Letter & Off-White Board)
 
 on:
   push:
@@ -80,7 +80,7 @@ jobs:
               f.write(f'export const HAND_NIB_RY = {ry:.6f};\n')
           PYEOF
 
-      - name: Write V4.1 Radial Infographic & Voice-Synced Timeline (src/pro/v3Data.ts)
+      - name: Write V4.2 Radial Infographic & Voice-Synced Timeline (src/pro/v3Data.ts)
         run: |
           cat << 'EOF' > src/pro/v3Data.ts
           export interface TimedLine {
@@ -150,7 +150,7 @@ jobs:
               assetId: "scene01",
               pill: "أهل قرية المصري",
               variant: "card",
-              x: 1410, y: 245, w: 675, h: 425, artH: 235,
+              x: 1410, y: 245, w: 675, h: 425, artH: 218,
               camStartSec: 4.6,
               drawStartSec: 5.4,
               drawDurSec: 6.0,
@@ -167,7 +167,7 @@ jobs:
               assetId: "scene02",
               pill: "الأستاذ سامي طُلبة",
               variant: "card",
-              x: 742, y: 245, w: 635, h: 425, artH: 235,
+              x: 742, y: 245, w: 635, h: 425, artH: 218,
               camStartSec: 18.4,
               drawStartSec: 19.4,
               drawDurSec: 7.6,
@@ -185,7 +185,7 @@ jobs:
               assetId: "scene03",
               pill: "سند وقت الشدة",
               variant: "card",
-              x: 75, y: 245, w: 635, h: 425, artH: 235,
+              x: 75, y: 245, w: 635, h: 425, artH: 218,
               camStartSec: 36.0,
               drawStartSec: 37.2,
               drawDurSec: 14.5,
@@ -205,7 +205,7 @@ jobs:
               assetId: "scene04",
               pill: "جمعية للقرية كلها",
               variant: "card",
-              x: 75, y: 720, w: 645, h: 420, artH: 230,
+              x: 75, y: 720, w: 645, h: 420, artH: 212,
               camStartSec: 75.0,
               drawStartSec: 76.2,
               drawDurSec: 13.8,
@@ -223,7 +223,7 @@ jobs:
               assetId: "scene05",
               pill: "صندوق التكافل الشهري",
               variant: "card",
-              x: 1440, y: 720, w: 645, h: 420, artH: 230,
+              x: 1440, y: 720, w: 645, h: 420, artH: 212,
               camStartSec: 105.5,
               drawStartSec: 106.8,
               drawDurSec: 13.5,
@@ -434,7 +434,7 @@ jobs:
           ];
           EOF
 
-      - name: Write V4.1 Grapheme-Cluster Pen-on-Letter Engine (src/pro/QaryatProV3.tsx)
+      - name: Write V4.2 Grapheme-Cluster Pen-on-Letter Engine (src/pro/QaryatProV3.tsx)
         run: |
           cat << 'EOF' > src/pro/QaryatProV3.tsx
           import React, { useMemo } from "react";
@@ -500,7 +500,6 @@ jobs:
             return Math.max(0, Math.min(1, t));
           }
 
-          // Split Arabic string into grapheme clusters (base character + any following tashkeel marks)
           function splitArabicClusters(text: string): string[] {
             const clusters: string[] = [];
             for (const ch of text) {
@@ -561,7 +560,6 @@ jobs:
             return res;
           }
 
-          // Compute exact pixel reveal & exact pen nib (x, y, angle) tracing letter-by-letter + tashkeel!
           function sampleArabicPen(
             ln: TimedLine,
             sec: number,
@@ -752,7 +750,6 @@ jobs:
               if (sec >= V4_NODES[i].camStartSec) activeIdx = i;
             }
 
-            // 1. Camera: Opens in CENTER on "قرية المصري" + "السلام عليكم", then branches out card-by-card!
             const camera = useMemo(() => {
               const centerCam = { cx: HUB_CX, cy: HUB_CY + 55, scale: 1.48 };
 
@@ -803,7 +800,6 @@ jobs:
             const greetPen = sampleArabicPen(CENTER_GREETING, sec, HUB_CX, GREETING_Y);
             const closePen = sampleArabicPen(CENTER_CLOSING, sec, HUB_CX, CLOSING_Y);
 
-            // 2. 0px-Locked Pen Tracker (Auto-detected nib + Grapheme-cluster Arabic writing!)
             const hand = useMemo(() => {
               if (sec >= ZOOM_OUT_START) {
                 if (closePen.active) {
@@ -826,7 +822,7 @@ jobs:
               for (let li = 0; li < node.lines.length; li++) {
                 const ln = node.lines[li];
                 const fSize = ln.fontSize ?? (ln.isHadith ? 29 : 27);
-                const rowH = ln.isHadith ? fSize * 1.48 : fSize * 1.42;
+                const rowH = ln.isHadith ? fSize * 1.54 : fSize * 1.56;
                 const pen = sampleArabicPen(ln, sec, node.x + layout.textCenterX, node.y + layout.textTopY + li * rowH);
                 if (pen.active) {
                   return { wx: pen.wx, wy: pen.wy, opacity: 1, angle: pen.angle };
@@ -889,33 +885,7 @@ jobs:
               >
                 <Audio src={staticFile("voiceover.mp3")} />
 
-                {/* Warm Off-White Speckled Parchment Paper Texture */}
-                <div
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    background: "radial-gradient(circle at 50% 44%, #F4ECDA 0%, #EFE5CE 58%, #E6D9BE 100%)",
-                    pointerEvents: "none",
-                  }}
-                />
-                <svg
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    opacity: 0.08,
-                    pointerEvents: "none",
-                  }}
-                >
-                  <filter id="parchmentGrain">
-                    <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" stitchTiles="stitch" />
-                    <feColorMatrix type="saturate" values="0.2" />
-                  </filter>
-                  <rect width="100%" height="100%" filter="url(#parchmentGrain)" />
-                </svg>
-
-                {/* COMPACT 4:5 RADIAL INFOGRAPHIC BOARD (2160 x 2700) */}
+                {/* COMPACT 4:5 RADIAL INFOGRAPHIC BOARD (2160 x 2700 — Parchment BG INSIDE transform so multiply melts white 100%!) */}
                 <div
                   style={{
                     position: "absolute",
@@ -923,6 +893,8 @@ jobs:
                     top: 0,
                     width: BOARD_W,
                     height: BOARD_H,
+                    backgroundColor: "#EFE5CE",
+                    background: "radial-gradient(circle at 50% 44%, #F4ECDA 0%, #EFE5CE 58%, #E6D9BE 100%)",
                     transformOrigin: "0 0",
                     transform: worldTransform,
                   }}
@@ -1059,7 +1031,7 @@ jobs:
                         {CENTER_GREETING.text}
                       </span>
                       {greetPen.revealFrac > 0.88 && (
-                        <div style={{ display: "flex", justifyContent: "center", marginTop: -4 }}>
+                        <div style={{ display: "flex", justifyContent: "center", marginTop: -1 }}>
                           <svg width="320" height="8" viewBox="0 0 320 8">
                             <path d="M 312 4 Q 160 1 8 4" fill="none" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
                           </svg>
@@ -1068,7 +1040,7 @@ jobs:
                     </div>
                   )}
 
-                  {/* CENTER CLOSING DU'A (WRITTEN BY HAND AFTER FULL-BOARD ZOOM-OUT — ZERO CLIPPING!) */}
+                  {/* CENTER CLOSING DU'A */}
                   {closePen.revealFrac > 0 && (
                     <div
                       style={{
@@ -1099,7 +1071,7 @@ jobs:
                     </div>
                   )}
 
-                  {/* GROUPED STRIP CONTAINER FOR THE 3 MINI-CARDS (CLEAN 35px CLEARANCE — ZERO OVERLAP!) */}
+                  {/* GROUPED STRIP CONTAINER FOR THE 3 MINI-CARDS */}
                   {stripOpacity > 0 && (
                     <div
                       style={{
@@ -1168,7 +1140,7 @@ jobs:
                     })}
                   </svg>
 
-                  {/* ALL 16 TRANSPARENT OFF-WHITE HAND-DRAWN CARDS & HADITH SCROLLS */}
+                  {/* ALL 16 NON-ISOLATED OFF-WHITE CARDS (ZERO WHITE RECTANGLES!) */}
                   {V4_NODES.map((node) => {
                     const firstEventSec = Math.min(
                       node.drawStartSec,
@@ -1176,7 +1148,6 @@ jobs:
                     );
                     if (sec < firstEventSec - 0.35) return null;
 
-                    const cardIn = clamp01((sec - (firstEventSec - 0.35)) / 0.45);
                     const inkProg = clamp01((sec - node.drawStartSec) / node.drawDurSec);
                     const colorProg = clamp01((sec - (node.drawStartSec + node.drawDurSec - 0.25)) / 0.75);
                     const asset = STROKES_DB[node.assetId];
@@ -1211,8 +1182,6 @@ jobs:
                             ? "3.5px solid #14532D"
                             : "4px solid #1E2926",
                           borderRadius: isScroll ? 14 : 20,
-                          opacity: cardIn,
-                          zIndex: 3,
                         }}
                       >
                         {isScroll && (
@@ -1334,8 +1303,8 @@ jobs:
                                 height: "100%",
                                 objectFit: "fill",
                                 mixBlendMode: "multiply",
-                                filter: "contrast(1.07) brightness(1.06)",
-                                opacity: colorProg,
+                                filter: "contrast(1.10) brightness(1.08)",
+                                opacity: colorProg >= 0.99 ? 1 : colorProg,
                               }}
                             />
                           )}
@@ -1374,7 +1343,7 @@ jobs:
                           const fSize = ln.fontSize ?? (ln.isHadith ? 29 : 27);
                           const fWeight = ln.weight ?? 800;
                           const fFamily = ln.isHadith ? amiriFont : cairoFont;
-                          const rowH = ln.isHadith ? fSize * 1.48 : fSize * 1.42;
+                          const rowH = ln.isHadith ? fSize * 1.54 : fSize * 1.56;
                           const topY = layout.textTopY + li * rowH;
                           const pen = sampleArabicPen(ln, sec, node.x + layout.textCenterX, node.y + topY);
                           if (pen.revealFrac <= 0) return null;
@@ -1407,7 +1376,7 @@ jobs:
                                 {ln.text}
                               </span>
                               {ln.underline && pen.revealFrac > 0.88 && (
-                                <div style={{ display: "flex", justifyContent: "center", marginTop: -4 }}>
+                                <div style={{ display: "flex", justifyContent: "center", marginTop: -1 }}>
                                   <svg width="210" height="7" viewBox="0 0 210 7">
                                     <path
                                       d="M 205 4 Q 105 1 5 4"
@@ -1473,13 +1442,13 @@ jobs:
           };
           EOF
 
-      - name: Commit V4.1 0px Auto-Nib & Off-White Board Engine to main
+      - name: Commit V4.2 0px Auto-Nib & Off-White Board Engine to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add src/pro src/Root.tsx
           if [ -f "public/hand-anime-long.png" ]; then git add public/hand-anime-long.png; fi
-          git diff --cached --quiet || git commit -m "Upgrade to V4.1 0px Auto-Nib Letter-by-Letter & Off-White Board"
+          git diff --cached --quiet || git commit -m "Upgrade to V4.2 0px Auto-Nib & Seamless Off-White Art Blend"
           git push origin main
 
   render-chunks:
@@ -1512,7 +1481,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Render V4.1 chunk ${{ matrix.chunk }} (${{ matrix.range }})
+      - name: Render V4.2 chunk ${{ matrix.chunk }} (${{ matrix.range }})
         run: |
           mkdir -p out
           npx remotion render src/index.ts QaryatProV3 out/chunk_${{ matrix.chunk }}.mp4 \
@@ -1525,7 +1494,7 @@ jobs:
       - name: Upload chunk ${{ matrix.chunk }}
         uses: actions/upload-artifact@v4
         with:
-          name: pro-v41-chunk-${{ matrix.chunk }}
+          name: pro-v42-chunk-${{ matrix.chunk }}
           path: out/chunk_${{ matrix.chunk }}.mp4
           retention-days: 2
 
@@ -1546,7 +1515,7 @@ jobs:
       - name: Download all 4 HD chunks
         uses: actions/download-artifact@v4
         with:
-          pattern: pro-v41-chunk-*
+          pattern: pro-v42-chunk-*
           path: chunks
           merge-multiple: true
 
@@ -1557,19 +1526,19 @@ jobs:
           ffmpeg -y -f concat -safe 0 -i concat.txt -i public/voiceover.mp3 \
             -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
             -c:a aac -b:a 192k -movflags +faststart -shortest \
-            out/qaryat-elmasry-v41-infographic.mp4
-          ls -lh out/qaryat-elmasry-v41-infographic.mp4
+            out/qaryat-elmasry-v42-infographic.mp4
+          ls -lh out/qaryat-elmasry-v42-infographic.mp4
 
-      - name: Upload Final V4.1 MP4 Artifact
+      - name: Upload Final V4.2 MP4 Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: qaryat-elmasry-v41-infographic
-          path: out/qaryat-elmasry-v41-infographic.mp4
+          name: qaryat-elmasry-v42-infographic
+          path: out/qaryat-elmasry-v42-infographic.mp4
           retention-days: 14
 
       - name: Publish direct MP4 download in Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v41-true-handwriting-${{ github.run_number }}
-          name: "قرية المصري — النسخة V4.1 سن قلم مضبوط 0px وسبورة أوف وايت موحدة (#${{ github.run_number }})"
-          files: out/qaryat-elmasry-v41-infographic.mp4
+          tag_name: v42-true-handwriting-${{ github.run_number }}
+          name: "قرية المصري — النسخة النهائية V4.2 سبورة أوف وايت بدون مربع أبيض (#${{ github.run_number }})"
+          files: out/qaryat-elmasry-v42-infographic.mp4
