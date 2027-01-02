@@ -61,7 +61,6 @@ function clamp01(t: number) {
   return Math.max(0, Math.min(1, t));
 }
 
-// Split Arabic string into grapheme clusters (base character + any following tashkeel marks)
 function splitArabicClusters(text: string): string[] {
   const clusters: string[] = [];
   for (const ch of text) {
@@ -122,7 +121,6 @@ function getArabicLineMetrics(text: string, fontSize: number, fontFamily: string
   return res;
 }
 
-// Compute exact pixel reveal & exact pen nib (x, y, angle) tracing letter-by-letter + tashkeel!
 function sampleArabicPen(
   ln: TimedLine,
   sec: number,
@@ -313,7 +311,6 @@ export const QaryatProV3: React.FC = () => {
     if (sec >= V4_NODES[i].camStartSec) activeIdx = i;
   }
 
-  // 1. Camera: Opens in CENTER on "قرية المصري" + "السلام عليكم", then branches out card-by-card!
   const camera = useMemo(() => {
     const centerCam = { cx: HUB_CX, cy: HUB_CY + 55, scale: 1.48 };
 
@@ -364,7 +361,6 @@ export const QaryatProV3: React.FC = () => {
   const greetPen = sampleArabicPen(CENTER_GREETING, sec, HUB_CX, GREETING_Y);
   const closePen = sampleArabicPen(CENTER_CLOSING, sec, HUB_CX, CLOSING_Y);
 
-  // 2. 0px-Locked Pen Tracker (Auto-detected nib + Grapheme-cluster Arabic writing!)
   const hand = useMemo(() => {
     if (sec >= ZOOM_OUT_START) {
       if (closePen.active) {
@@ -387,7 +383,7 @@ export const QaryatProV3: React.FC = () => {
     for (let li = 0; li < node.lines.length; li++) {
       const ln = node.lines[li];
       const fSize = ln.fontSize ?? (ln.isHadith ? 29 : 27);
-      const rowH = ln.isHadith ? fSize * 1.48 : fSize * 1.42;
+      const rowH = ln.isHadith ? fSize * 1.54 : fSize * 1.56;
       const pen = sampleArabicPen(ln, sec, node.x + layout.textCenterX, node.y + layout.textTopY + li * rowH);
       if (pen.active) {
         return { wx: pen.wx, wy: pen.wy, opacity: 1, angle: pen.angle };
@@ -450,33 +446,7 @@ export const QaryatProV3: React.FC = () => {
     >
       <Audio src={staticFile("voiceover.mp3")} />
 
-      {/* Warm Off-White Speckled Parchment Paper Texture */}
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          background: "radial-gradient(circle at 50% 44%, #F4ECDA 0%, #EFE5CE 58%, #E6D9BE 100%)",
-          pointerEvents: "none",
-        }}
-      />
-      <svg
-        style={{
-          position: "absolute",
-          inset: 0,
-          width: "100%",
-          height: "100%",
-          opacity: 0.08,
-          pointerEvents: "none",
-        }}
-      >
-        <filter id="parchmentGrain">
-          <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" stitchTiles="stitch" />
-          <feColorMatrix type="saturate" values="0.2" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#parchmentGrain)" />
-      </svg>
-
-      {/* COMPACT 4:5 RADIAL INFOGRAPHIC BOARD (2160 x 2700) */}
+      {/* COMPACT 4:5 RADIAL INFOGRAPHIC BOARD (2160 x 2700 — Parchment BG INSIDE transform so multiply melts white 100%!) */}
       <div
         style={{
           position: "absolute",
@@ -484,6 +454,8 @@ export const QaryatProV3: React.FC = () => {
           top: 0,
           width: BOARD_W,
           height: BOARD_H,
+          backgroundColor: "#EFE5CE",
+          background: "radial-gradient(circle at 50% 44%, #F4ECDA 0%, #EFE5CE 58%, #E6D9BE 100%)",
           transformOrigin: "0 0",
           transform: worldTransform,
         }}
@@ -620,7 +592,7 @@ export const QaryatProV3: React.FC = () => {
               {CENTER_GREETING.text}
             </span>
             {greetPen.revealFrac > 0.88 && (
-              <div style={{ display: "flex", justifyContent: "center", marginTop: -4 }}>
+              <div style={{ display: "flex", justifyContent: "center", marginTop: -1 }}>
                 <svg width="320" height="8" viewBox="0 0 320 8">
                   <path d="M 312 4 Q 160 1 8 4" fill="none" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
                 </svg>
@@ -629,7 +601,7 @@ export const QaryatProV3: React.FC = () => {
           </div>
         )}
 
-        {/* CENTER CLOSING DU'A (WRITTEN BY HAND AFTER FULL-BOARD ZOOM-OUT — ZERO CLIPPING!) */}
+        {/* CENTER CLOSING DU'A */}
         {closePen.revealFrac > 0 && (
           <div
             style={{
@@ -660,7 +632,7 @@ export const QaryatProV3: React.FC = () => {
           </div>
         )}
 
-        {/* GROUPED STRIP CONTAINER FOR THE 3 MINI-CARDS (CLEAN 35px CLEARANCE — ZERO OVERLAP!) */}
+        {/* GROUPED STRIP CONTAINER FOR THE 3 MINI-CARDS */}
         {stripOpacity > 0 && (
           <div
             style={{
@@ -729,7 +701,7 @@ export const QaryatProV3: React.FC = () => {
           })}
         </svg>
 
-        {/* ALL 16 TRANSPARENT OFF-WHITE HAND-DRAWN CARDS & HADITH SCROLLS */}
+        {/* ALL 16 NON-ISOLATED OFF-WHITE CARDS (ZERO WHITE RECTANGLES!) */}
         {V4_NODES.map((node) => {
           const firstEventSec = Math.min(
             node.drawStartSec,
@@ -737,7 +709,6 @@ export const QaryatProV3: React.FC = () => {
           );
           if (sec < firstEventSec - 0.35) return null;
 
-          const cardIn = clamp01((sec - (firstEventSec - 0.35)) / 0.45);
           const inkProg = clamp01((sec - node.drawStartSec) / node.drawDurSec);
           const colorProg = clamp01((sec - (node.drawStartSec + node.drawDurSec - 0.25)) / 0.75);
           const asset = STROKES_DB[node.assetId];
@@ -772,8 +743,6 @@ export const QaryatProV3: React.FC = () => {
                   ? "3.5px solid #14532D"
                   : "4px solid #1E2926",
                 borderRadius: isScroll ? 14 : 20,
-                opacity: cardIn,
-                zIndex: 3,
               }}
             >
               {isScroll && (
@@ -895,8 +864,8 @@ export const QaryatProV3: React.FC = () => {
                       height: "100%",
                       objectFit: "fill",
                       mixBlendMode: "multiply",
-                      filter: "contrast(1.07) brightness(1.06)",
-                      opacity: colorProg,
+                      filter: "contrast(1.10) brightness(1.08)",
+                      opacity: colorProg >= 0.99 ? 1 : colorProg,
                     }}
                   />
                 )}
@@ -935,7 +904,7 @@ export const QaryatProV3: React.FC = () => {
                 const fSize = ln.fontSize ?? (ln.isHadith ? 29 : 27);
                 const fWeight = ln.weight ?? 800;
                 const fFamily = ln.isHadith ? amiriFont : cairoFont;
-                const rowH = ln.isHadith ? fSize * 1.48 : fSize * 1.42;
+                const rowH = ln.isHadith ? fSize * 1.54 : fSize * 1.56;
                 const topY = layout.textTopY + li * rowH;
                 const pen = sampleArabicPen(ln, sec, node.x + layout.textCenterX, node.y + topY);
                 if (pen.revealFrac <= 0) return null;
@@ -968,7 +937,7 @@ export const QaryatProV3: React.FC = () => {
                       {ln.text}
                     </span>
                     {ln.underline && pen.revealFrac > 0.88 && (
-                      <div style={{ display: "flex", justifyContent: "center", marginTop: -4 }}>
+                      <div style={{ display: "flex", justifyContent: "center", marginTop: -1 }}>
                         <svg width="210" height="7" viewBox="0 0 210 7">
                           <path
                             d="M 205 4 Q 105 1 5 4"
