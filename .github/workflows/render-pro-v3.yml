@@ -1,6 +1,9 @@
-name: Render Qaryat El-Masry Pro V3 (Radial Infographic)
+name: Render Qaryat El-Masry V4 (True Pen-on-Letter Infographic 4x5)
 
 on:
+  push:
+    paths:
+      - '.github/workflows/render-pro-v3.yml'
   workflow_dispatch:
 
 permissions:
@@ -10,64 +13,383 @@ jobs:
   prepare-v3:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
         with:
           ref: main
 
-      - name: Setup hand-anime-long.png and auto-detect exact pen nib
+      - name: Install long-forearm anime hand and verify assets
         run: |
-          mkdir -p public src
-          ROOT_HAND=$(find . -maxdepth 1 -iname "hand-anime-long*.png" | head -n 1 || true)
-          if [ -n "$ROOT_HAND" ]; then
-            cp "$ROOT_HAND" public/hand-anime-long.png
-            echo "Installed uploaded long hand: $ROOT_HAND -> public/hand-anime-long.png"
-          elif [ ! -f public/hand-anime-long.png ]; then
-            cp public/hand-anime.png public/hand-anime-long.png 2>/dev/null || true
-            echo "Fallback to public/hand-anime.png"
+          mkdir -p src/pro
+          if [ -f "hand-anime-long.png" ]; then
+            cp hand-anime-long.png public/hand-anime-long.png
           fi
-          python3 - << 'PY_EOF'
-          import json
-          try:
-              from PIL import Image
-              im = Image.open("public/hand-anime-long.png").convert("RGBA")
-              w, h = im.size
-              if w == 750 and h == 1000:
-                  cfg = {"nibXRatio": 627 / 750, "nibYRatio": 252 / 1000, "renderW": 860, "renderH": 1147}
-              else:
-                  px = im.load()
-                  min_x, y_at_min_x = w, h // 2
-                  max_x, y_at_max_x = 0, h // 2
-                  for y in range(h):
-                      for x in range(w):
-                          if px[x, y][3] > 128:
-                              if x < min_x:
-                                  min_x, y_at_min_x = x, y
-                              if x > max_x:
-                                  max_x, y_at_max_x = x, y
-                  if y_at_min_x < y_at_max_x:
-                      nib_x, nib_y = min_x / w, y_at_min_x / h
-                  else:
-                      nib_x, nib_y = max_x / w, y_at_max_x / h
-                  render_w = 820
-                  render_h = int(render_w * (h / w))
-                  cfg = {"nibXRatio": round(nib_x, 4), "nibYRatio": round(nib_y, 4), "renderW": render_w, "renderH": render_h}
-          except Exception as e:
-              print("Fallback nib detection:", e)
-              cfg = {"nibXRatio": 0.04, "nibYRatio": 0.24, "renderW": 820, "renderH": 820}
-          with open("src/handConfig.json", "w") as f:
-              json.dump(cfg, f)
-          print("Detected handConfig.json:", cfg)
-          PY_EOF
+          for f in public/scenes/strokes_v2.json public/scenes/el_cigs_color.jpg public/scenes/scene01_color.jpg public/voiceover.mp3; do
+            test -f "$f" || { echo "Missing $f"; exit 1; }
+          done
+          if [ -f "public/hand-anime-long.png" ]; then
+            echo "Using full-forearm hand-anime-long.png!"
+            cat << 'EOF' > src/pro/handConfig.ts
+          export const HAND_ASSET = "hand-anime-long.png";
+          export const HAND_W = 880;
+          export const HAND_H = 1173;
+          export const HAND_NIB_RX = 627 / 750;
+          export const HAND_NIB_RY = 252 / 1000;
+          EOF
+          else
+            echo "WARNING: hand-anime-long.png not found yet, falling back to public/hand-anime.png"
+            test -f "public/hand-anime.png" || { echo "Missing public/hand-anime.png"; exit 1; }
+            cat << 'EOF' > src/pro/handConfig.ts
+          export const HAND_ASSET = "hand-anime.png";
+          export const HAND_W = 540;
+          export const HAND_H = 540;
+          export const HAND_NIB_RX = 91 / 512;
+          export const HAND_NIB_RY = 150 / 512;
+          EOF
+          fi
 
-      - name: Write QaryatRadialV3.tsx and Root.tsx
+      - name: Write V4 Radial Infographic & Voice-Synced Timeline (src/pro/v3Data.ts)
         run: |
-          cat << 'TSX_EOF' > src/QaryatRadialV3.tsx
+          cat << 'EOF' > src/pro/v3Data.ts
+          export interface TimedLine {
+            text: string;
+            color: string;
+            startSec: number;
+            endSec: number;
+            fontSize?: number;
+            weight?: number;
+            underline?: boolean;
+            isHadith?: boolean;
+          }
+
+          export interface V4Node {
+            id: string;
+            assetId: string;
+            pill: string;
+            variant?: "card" | "mini" | "scroll";
+            x: number;
+            y: number;
+            w: number;
+            h: number;
+            artH: number;
+            camStartSec: number;
+            drawStartSec: number;
+            drawDurSec: number;
+            camZoom: number;
+            camOffsetY?: number;
+            redCrossStartSec?: number;
+            arrowFrom?: "hub" | "prev";
+            lines: TimedLine[];
+          }
+
+          // Compact 4:5 Portrait Parchment Board (2x of 1080x1350 -> 0.50 scale fills full screen!)
+          export const BOARD_W = 2160;
+          export const BOARD_H = 2700;
+          export const HUB_CX = 1080;
+          export const HUB_CY = 1235;
+          export const HUB_RX = 265;
+          export const HUB_RY = 125;
+
+          export const V4_NODES: V4Node[] = [
+            // === ROW 1 (Top: Greeting + Prof. Sami Tolba + Bereavement Solidarity) ===
+            {
+              id: "n01",
+              assetId: "scene01",
+              pill: "أهل قرية المصري",
+              variant: "card",
+              x: 1410, y: 245, w: 675, h: 430, artH: 235,
+              camStartSec: 0.0,
+              drawStartSec: 4.0,
+              drawDurSec: 7.2,
+              camZoom: 1.48,
+              camOffsetY: 10,
+              arrowFrom: "hub",
+              lines: [
+                { text: "السلام عليكم يا أهل قرية المصري", color: "#14532D", startSec: 0.6, endSec: 3.7, fontSize: 31, weight: 800, underline: true },
+                { text: "أهلنا الطيبين.. إيد واحدة في الحلوة والمُرة", color: "#111827", startSec: 11.6, endSec: 14.7, fontSize: 27, weight: 700 },
+                { text: "روح التعاون والأخوة بين كل أهل القرية", color: "#14532D", startSec: 14.9, endSec: 18.0, fontSize: 26, weight: 700 },
+              ],
+            },
+            {
+              id: "n02",
+              assetId: "scene02",
+              pill: "الأستاذ سامي طُلبة",
+              variant: "card",
+              x: 742, y: 245, w: 635, h: 430, artH: 235,
+              camStartSec: 18.4,
+              drawStartSec: 19.4,
+              drawDurSec: 7.6,
+              camZoom: 1.54,
+              camOffsetY: 10,
+              arrowFrom: "prev",
+              lines: [
+                { text: "مقترح جميل بعد خطبة الجمعة", color: "#1D4ED8", startSec: 27.3, endSec: 30.2, fontSize: 30, weight: 800, underline: true },
+                { text: "تأسيس جمعية مستقلة للمياتم والوفاة", color: "#111827", startSec: 30.5, endSec: 33.4, fontSize: 26, weight: 700 },
+                { text: "فكرة عملية تلمّ شمل القرية كلها", color: "#14532D", startSec: 33.6, endSec: 35.7, fontSize: 25, weight: 700 },
+              ],
+            },
+            {
+              id: "n03",
+              assetId: "scene03",
+              pill: "سند وقت الشدة",
+              variant: "card",
+              x: 75, y: 245, w: 635, h: 430, artH: 235,
+              camStartSec: 36.0,
+              drawStartSec: 37.2,
+              drawDurSec: 14.5,
+              camZoom: 1.54,
+              camOffsetY: 12,
+              arrowFrom: "prev",
+              lines: [
+                { text: "الوقوف بجانب الأسر في المياتم والوفاة", color: "#14532D", startSec: 52.2, endSec: 58.0, fontSize: 28, weight: 800, underline: true },
+                { text: "تخفيف العبء بعد رحلة المرض والعلاج", color: "#111827", startSec: 58.5, endSec: 65.5, fontSize: 26, weight: 700 },
+                { text: "محدش يشيل همّ المصاب لوحده أبدًا", color: "#DC2626", startSec: 66.0, endSec: 73.8, fontSize: 26, weight: 800 },
+              ],
+            },
+
+            // === ROW 2 (Upper Sides around Hub: All-Village Association + Monthly Fund + Cigs) ===
+            {
+              id: "n04",
+              assetId: "scene04",
+              pill: "جمعية للقرية كلها",
+              variant: "card",
+              x: 75, y: 730, w: 645, h: 420, artH: 230,
+              camStartSec: 75.0,
+              drawStartSec: 76.2,
+              drawDurSec: 13.8,
+              camZoom: 1.52,
+              camOffsetY: 12,
+              arrowFrom: "prev",
+              lines: [
+                { text: "جمعية مستقلة عن العائلات والأسماء", color: "#9A6708", startSec: 90.5, endSec: 95.6, fontSize: 28, weight: 800, underline: true },
+                { text: "قرية المصري كلها عيلة واحدة وبيت واحد", color: "#14532D", startSec: 96.0, endSec: 101.2, fontSize: 26, weight: 700 },
+                { text: "الكل يشارك بقلب صافي ونية صادقة", color: "#111827", startSec: 101.5, endSec: 104.8, fontSize: 25, weight: 700 },
+              ],
+            },
+            {
+              id: "n05",
+              assetId: "scene05",
+              pill: "صندوق التكافل الشهري",
+              variant: "card",
+              x: 1440, y: 730, w: 645, h: 420, artH: 230,
+              camStartSec: 105.5,
+              drawStartSec: 106.8,
+              drawDurSec: 13.5,
+              camZoom: 1.52,
+              camOffsetY: 12,
+              arrowFrom: "hub",
+              lines: [
+                { text: "جمعية شهرية لخدمة مشاريع القرية", color: "#14532D", startSec: 120.8, endSec: 125.0, fontSize: 28, weight: 800, underline: true },
+                { text: "مثال للنقاش فقط: 100 جنيه شهريًا", color: "#9A6708", startSec: 125.4, endSec: 129.6, fontSize: 27, weight: 800 },
+                { text: "مبلغ بسيط يجمع أثر كبير جدًا", color: "#111827", startSec: 129.9, endSec: 133.0, fontSize: 25, weight: 700 },
+              ],
+            },
+            {
+              id: "n05b",
+              assetId: "el_cigs",
+              pill: "تمن علبة سجاير!",
+              variant: "card",
+              x: 1485, y: 1200, w: 600, h: 385, artH: 205,
+              camStartSec: 133.5,
+              drawStartSec: 134.5,
+              drawDurSec: 3.6,
+              redCrossStartSec: 138.3,
+              camZoom: 1.62,
+              camOffsetY: 12,
+              arrowFrom: "prev",
+              lines: [
+                { text: "قيمة علبة سجاير واحدة في الشهر", color: "#DC2626", startSec: 140.0, endSec: 143.6, fontSize: 27, weight: 800, underline: true },
+                { text: "تتحول لصدقة جارية وخير لبلدنا", color: "#14532D", startSec: 143.9, endSec: 147.8, fontSize: 26, weight: 700 },
+              ],
+            },
+
+            // === ROW 3 (Left of Hub & Below: Cemeteries + Streets/Mosques) ===
+            {
+              id: "n06",
+              assetId: "scene06",
+              pill: "المقابر والإنارة",
+              variant: "card",
+              x: 75, y: 1200, w: 600, h: 385, artH: 205,
+              camStartSec: 148.4,
+              drawStartSec: 149.4,
+              drawDurSec: 6.2,
+              camZoom: 1.62,
+              camOffsetY: 12,
+              arrowFrom: "hub",
+              lines: [
+                { text: "نظافة المقابر وتأمينها بالكامل", color: "#14532D", startSec: 155.9, endSec: 158.2, fontSize: 27, weight: 800, underline: true },
+                { text: "وإنارتها بعمدان الكهرباء ليلًا", color: "#9A6708", startSec: 158.4, endSec: 160.6, fontSize: 26, weight: 700 },
+              ],
+            },
+            {
+              id: "n07",
+              assetId: "scene07",
+              pill: "الشوارع والمساجد",
+              variant: "card",
+              x: 75, y: 1610, w: 650, h: 375, artH: 195,
+              camStartSec: 161.0,
+              drawStartSec: 162.0,
+              drawDurSec: 6.0,
+              camZoom: 1.54,
+              camOffsetY: 12,
+              arrowFrom: "prev",
+              lines: [
+                { text: "نظافة الشوارع وتمهيدها ورصفها", color: "#14532D", startSec: 168.3, endSec: 170.4, fontSize: 27, weight: 800, underline: true },
+                { text: "صيانة والاهتمام بمساجد القرية", color: "#1D4ED8", startSec: 170.6, endSec: 172.7, fontSize: 26, weight: 700 },
+              ],
+            },
+
+            // === ROW 3 RIGHT (Grouped 3-Mini-Card Strip: مظاهر الخير والتكافل) ===
+            {
+              id: "n08a",
+              assetId: "el_patient",
+              pill: "مساعدة المريض",
+              variant: "mini",
+              x: 1690, y: 1632, w: 380, h: 342, artH: 210,
+              camStartSec: 173.0,
+              drawStartSec: 173.6,
+              drawDurSec: 2.4,
+              camZoom: 2.05,
+              camOffsetY: 8,
+              arrowFrom: "hub",
+              lines: [
+                { text: "دعم العلاج والمريض", color: "#14532D", startSec: 176.1, endSec: 177.6, fontSize: 25, weight: 800, underline: true },
+              ],
+            },
+            {
+              id: "n08b",
+              assetId: "el_family",
+              pill: "الأسرة المتعسرة",
+              variant: "mini",
+              x: 1280, y: 1632, w: 380, h: 342, artH: 210,
+              camStartSec: 177.8,
+              drawStartSec: 178.4,
+              drawDurSec: 2.4,
+              camZoom: 2.05,
+              camOffsetY: 8,
+              arrowFrom: "prev",
+              lines: [
+                { text: "سند الأسرة المحتاجة", color: "#1D4ED8", startSec: 180.9, endSec: 182.4, fontSize: 25, weight: 800, underline: true },
+              ],
+            },
+            {
+              id: "n08c",
+              assetId: "el_orphans",
+              pill: "تزويج اليتيمات",
+              variant: "mini",
+              x: 870, y: 1632, w: 380, h: 342, artH: 210,
+              camStartSec: 182.6,
+              drawStartSec: 183.4,
+              drawDurSec: 4.8,
+              camZoom: 1.98,
+              camOffsetY: 12,
+              arrowFrom: "prev",
+              lines: [
+                { text: "فرحة وتجهيز اليتيمات", color: "#DC2626", startSec: 188.5, endSec: 192.2, fontSize: 25, weight: 800, underline: true },
+                { text: "خير ملموس على أرض الواقع", color: "#14532D", startSec: 192.6, endSec: 196.4, fontSize: 22, weight: 700 },
+              ],
+            },
+
+            // === ROW 4 (Transparency + Two Authentic Hadith Scrolls) ===
+            {
+              id: "n09",
+              assetId: "scene09",
+              pill: "الشفافية الكاملة",
+              variant: "card",
+              x: 1455, y: 2020, w: 630, h: 375, artH: 195,
+              camStartSec: 202.0,
+              drawStartSec: 203.2,
+              drawDurSec: 7.4,
+              camZoom: 1.56,
+              camOffsetY: 12,
+              arrowFrom: "prev",
+              lines: [
+                { text: "حسابات معلنة وشفافية كاملة", color: "#1D4ED8", startSec: 210.9, endSec: 214.0, fontSize: 28, weight: 800, underline: true },
+                { text: "كل جنيه معروف دخل وراح فين", color: "#14532D", startSec: 214.3, endSec: 217.2, fontSize: 26, weight: 700 },
+              ],
+            },
+            {
+              id: "n10a",
+              assetId: "el_building",
+              pill: "قال ﷺ — البنيان المرصوص",
+              variant: "scroll",
+              x: 755, y: 2020, w: 660, h: 375, artH: 175,
+              camStartSec: 217.6,
+              drawStartSec: 218.8,
+              drawDurSec: 9.8,
+              camZoom: 1.52,
+              camOffsetY: 16,
+              arrowFrom: "prev",
+              lines: [
+                { text: "«المُؤْمِنُ لِلْمُؤْمِنِ كَالْبُنْيَانِ", color: "#14532D", startSec: 229.8, endSec: 233.6, fontSize: 33, weight: 700, isHadith: true },
+                { text: "يَشُدُّ بَعْضُهُ بَعْضًا»", color: "#9A6708", startSec: 233.8, endSec: 237.6, fontSize: 33, weight: 700, isHadith: true },
+              ],
+            },
+            {
+              id: "n10b",
+              assetId: "el_heart",
+              pill: "قال ﷺ — الجسد الواحد",
+              variant: "scroll",
+              x: 75, y: 2020, w: 645, h: 375, artH: 160,
+              camStartSec: 238.0,
+              drawStartSec: 238.8,
+              drawDurSec: 2.1,
+              camZoom: 1.54,
+              camOffsetY: 18,
+              arrowFrom: "prev",
+              lines: [
+                { text: "«مَثَلُ الْمُؤْمِنِينَ فِي تَوَادِّهِمْ وَتَرَاحُمِهِمْ", color: "#111827", startSec: 241.0, endSec: 244.8, fontSize: 28, weight: 700, isHadith: true },
+                { text: "وَتَعَاطُفِهِمْ كَمَثَلِ الْجَسَدِ، إِذَا اشْتَكَى مِنْهُ عُضْوٌ", color: "#14532D", startSec: 245.0, endSec: 249.0, fontSize: 27, weight: 700, isHadith: true },
+                { text: "تَدَاعَى لَهُ سَائِرُ الْجَسَدِ بِالسَّهَرِ وَالْحُمَّى»", color: "#9A6708", startSec: 249.2, endSec: 253.2, fontSize: 27, weight: 700, isHadith: true },
+              ],
+            },
+
+            // === ROW 5 (Bottom Sides flanking Finale: Unity + Open Discussion) ===
+            {
+              id: "n11",
+              assetId: "scene11",
+              pill: "معًا في الفرح والشدة",
+              variant: "card",
+              x: 75, y: 2425, w: 960, h: 180, artH: 138,
+              camStartSec: 253.5,
+              drawStartSec: 254.6,
+              drawDurSec: 10.5,
+              camZoom: 1.48,
+              camOffsetY: -10,
+              arrowFrom: "prev",
+              lines: [
+                { text: "إيد واحدة في الفرح والشدة", color: "#14532D", startSec: 265.5, endSec: 270.0, fontSize: 28, weight: 800, underline: true },
+                { text: "قرية فيها المحبة والترابط والسند", color: "#111827", startSec: 270.4, endSec: 274.8, fontSize: 26, weight: 700 },
+              ],
+            },
+            {
+              id: "n12",
+              assetId: "scene12",
+              pill: "باب النقاش مفتوح",
+              variant: "card",
+              x: 1125, y: 2425, w: 960, h: 180, artH: 138,
+              camStartSec: 275.5,
+              drawStartSec: 276.5,
+              drawDurSec: 5.5,
+              camZoom: 1.48,
+              camOffsetY: -10,
+              arrowFrom: "prev",
+              lines: [
+                { text: "باب النقاش مفتوح لكل أهل القرية", color: "#1D4ED8", startSec: 282.2, endSec: 284.6, fontSize: 27, weight: 800, underline: true },
+                { text: "رأيكم واقتراحاتكم تصنع الفرق", color: "#14532D", startSec: 284.8, endSec: 286.9, fontSize: 25, weight: 700 },
+              ],
+            },
+          ];
+          EOF
+
+      - name: Write V4 True-Handwriting Engine (src/pro/QaryatProV3.tsx)
+        run: |
+          cat << 'EOF' > src/pro/QaryatProV3.tsx
           import React, { useMemo } from "react";
           import {
             AbsoluteFill,
             Audio,
             Img,
-            interpolate,
             staticFile,
             useCurrentFrame,
             useVideoConfig,
@@ -75,531 +397,401 @@ jobs:
           } from "remotion";
           import { loadFont as loadCairo } from "@remotion/google-fonts/Cairo";
           import { loadFont as loadAmiri } from "@remotion/google-fonts/Amiri";
-          import strokesDataRaw from "../public/scenes/strokes_v2.json";
-          import handConfig from "./handConfig.json";
+          import strokesRaw from "../../public/scenes/strokes_v2.json";
+          import {
+            V4_NODES,
+            BOARD_W,
+            BOARD_H,
+            HUB_CX,
+            HUB_CY,
+            HUB_RX,
+            HUB_RY,
+            V4Node,
+          } from "./v3Data";
+          import {
+            HAND_ASSET,
+            HAND_W,
+            HAND_H,
+            HAND_NIB_RX,
+            HAND_NIB_RY,
+          } from "./handConfig";
 
-          const { fontFamily: cairoFont } = loadCairo();
-          const { fontFamily: amiriFont } = loadAmiri();
+          const { fontFamily: cairoFont } = loadCairo("normal", {
+            weights: ["700", "800"],
+            subsets: ["arabic"],
+          });
+          const { fontFamily: amiriFont } = loadAmiri("normal", {
+            weights: ["700"],
+            subsets: ["arabic"],
+          });
 
-          type Stroke = { p: [number, number][]; l: number };
-          type SceneStrokes = { w: number; h: number; strokes: Stroke[] };
-          const STROKES_MAP = strokesDataRaw as unknown as Record<string, SceneStrokes>;
-
-          const BOARD_W = 2160;
-          const BOARD_H = 2700;
-          const FPS = 30;
-
-          type CardType = "card" | "scroll" | "mini";
-          interface SceneNode {
-            id: string;
-            key: string;
-            type: CardType;
-            badge: string;
-            caption: string;
-            subcaption?: string;
-            x: number;
-            y: number;
+          interface StrokeItem {
+            p: [number, number][];
+            l: number;
+          }
+          interface AssetStrokes {
             w: number;
             h: number;
-            startSec: number;
-            endSec: number;
-            hasRedX?: boolean;
+            strokes: StrokeItem[];
+          }
+          const STROKES_DB = strokesRaw as Record<string, AssetStrokes>;
+
+          const ZOOM_OUT_START = 287.2;
+
+          function lerp(a: number, b: number, t: number) {
+            return a + (b - a) * t;
+          }
+          function clamp01(t: number) {
+            return Math.max(0, Math.min(1, t));
           }
 
-          const SCENES: SceneNode[] = [
-            {
-              id: "s01",
-              key: "scene01",
-              type: "card",
-              badge: "أهل قرية المصري",
-              caption: "إيد واحدة في الحلوة والمُرة",
-              subcaption: "روح التعاون والأخوة بين أهل القرية",
-              x: 1110, y: 245, w: 970, h: 415,
-              startSec: 2.8, endSec: 18.4,
-            },
-            {
-              id: "s02",
-              key: "scene02",
-              type: "card",
-              badge: "مبادرة أ. سامي طُلبة",
-              caption: "مقترح جميل بعد خطبة الجمعة",
-              subcaption: "تأسيس جمعية مستقلة للمياتم وحالات الوفاة",
-              x: 80, y: 245, w: 970, h: 415,
-              startSec: 18.4, endSec: 36.0,
-            },
-            {
-              id: "s03",
-              key: "scene03",
-              type: "card",
-              badge: "التكافل وقت الشدة",
-              caption: "نقف جنب بعض في الوفاة والمرض",
-              subcaption: "نشيل الهم والمصاريف عن أهل المتوفى",
-              x: 1420, y: 700, w: 660, h: 405,
-              startSec: 36.0, endSec: 75.0,
-            },
-            {
-              id: "s04",
-              key: "scene04",
-              type: "card",
-              badge: "جمعية للقرية كلها",
-              caption: "مستقلة وتجمع كل العائلات",
-              subcaption: "ملهاش علاقة بالجمعيات الصغيرة — عيلة واحدة",
-              x: 80, y: 700, w: 660, h: 405,
-              startSec: 75.0, endSec: 103.5,
-            },
-            {
-              id: "s05",
-              key: "scene05",
-              type: "card",
-              badge: "صندوق التكافل الشهري",
-              caption: "مثال للنقاش: 100 جنيه شهريًا",
-              subcaption: "اشتراك بسيط نعمل بيه مشاريع كبيرة للقرية",
-              x: 1420, y: 1145, w: 660, h: 405,
-              startSec: 105.5, endSec: 133.5,
-            },
-            {
-              id: "s06c",
-              key: "el_cigs",
-              type: "card",
-              badge: "تمن علبة سجاير!",
-              caption: "مبلغ بسيط يتحول لصدقة جارية",
-              subcaption: "أثره كبير جدًا لما نتجمع كلنا مع بعض",
-              x: 80, y: 1145, w: 660, h: 405,
-              startSec: 133.5, endSec: 148.4,
-              hasRedX: true,
-            },
-            {
-              id: "s07",
-              key: "scene06",
-              type: "card",
-              badge: "المقابر والإنارة",
-              caption: "تنظيف المقابر وإنارتها بالكهرباء",
-              x: 1420, y: 1590, w: 660, h: 330,
-              startSec: 148.4, endSec: 161.0,
-            },
-            {
-              id: "s08",
-              key: "scene07",
-              type: "card",
-              badge: "الشوارع والمساجد",
-              caption: "نظافة قريتنا ورعاية بيوت الله",
-              x: 750, y: 1590, w: 640, h: 330,
-              startSec: 161.0, endSec: 173.0,
-            },
-            {
-              id: "s09a",
-              key: "el_patient",
-              type: "mini",
-              badge: "دعم المريض",
-              caption: "علاج غير القادر",
-              x: 515, y: 1648, w: 195, h: 255,
-              startSec: 173.0, endSec: 177.8,
-            },
-            {
-              id: "s09b",
-              key: "el_family",
-              type: "mini",
-              badge: "الأسرة المتعسرة",
-              caption: "مساعدة المحتاج",
-              x: 302, y: 1648, w: 195, h: 255,
-              startSec: 177.8, endSec: 182.6,
-            },
-            {
-              id: "s09c",
-              key: "el_orphans",
-              type: "mini",
-              badge: "تزويج اليتيمات",
-              caption: "تجهيز وفرحة بيت",
-              x: 90, y: 1648, w: 195, h: 255,
-              startSec: 182.6, endSec: 200.2,
-            },
-            {
-              id: "s10",
-              key: "scene09",
-              type: "card",
-              badge: "الشفافية والثقة",
-              caption: "إدارة واضحة وحسابات معلنة",
-              subcaption: "كل جنيه رايح فين قدام أهل القرية",
-              x: 1420, y: 1955, w: 660, h: 355,
-              startSec: 202.0, endSec: 217.6,
-            },
-            {
-              id: "s11h1",
-              key: "el_building",
-              type: "scroll",
-              badge: "حديث شريف",
-              caption: "«المُؤْمِنُ لِلْمُؤْمِنِ كَالْبُنْيَانِ يَشُدُّ بَعْضُهُ بَعْضًا»",
-              x: 750, y: 1955, w: 640, h: 355,
-              startSec: 217.6, endSec: 238.0,
-            },
-            {
-              id: "s12h2",
-              key: "el_heart",
-              type: "scroll",
-              badge: "حديث شريف",
-              caption: "«مَثَلُ الْمُؤْمِنِينَ فِي تَوَادِّهِمْ وَتَرَاحُمِهِمْ كَالْجَسَدِ»",
-              subcaption: "إِذَا اشْتَكَى مِنْهُ عُضْوٌ تَدَاعَى لَهُ سَائِرُ الْجَسَدِ",
-              x: 80, y: 1955, w: 640, h: 355,
-              startSec: 238.0, endSec: 253.5,
-            },
-            {
-              id: "s13",
-              key: "scene11",
-              type: "card",
-              badge: "إيد واحدة لأولادنا",
-              caption: "نسيب لأولادنا قرية عنوانها المحبة",
-              subcaption: "في الأفراح والأحزان قلب واحد",
-              x: 1110, y: 2345, w: 970, h: 315,
-              startSec: 253.5, endSec: 275.5,
-            },
-            {
-              id: "s14",
-              key: "scene12",
-              type: "card",
-              badge: "باب النقاش مفتوح",
-              caption: "قرية المصري عيلة واحدة — شاركنا برأيك",
-              subcaption: "ربنا يجمع قلوبنا على الخير ويديم المحبة",
-              x: 80, y: 2345, w: 970, h: 315,
-              startSec: 275.5, endSec: 287.2,
-            },
-          ];
-
-          function getTimings(s: SceneNode) {
-            const total = Math.max(2.0, s.endSec - s.startSec);
-            const hasLine2 = Boolean(s.subcaption) || s.type === "mini";
-            const drawEnd = s.startSec + total * (hasLine2 ? 0.68 : 0.78);
-            const line1End = hasLine2 ? s.startSec + total * 0.82 : s.startSec + total * 0.94;
-            const line2End = s.startSec + total * 0.94;
-            return { drawEnd, line1End, line2End, hasLine2 };
+          // Exact Chromium Canvas 2D text width measurement so pen nib locks pixel-by-pixel onto emerging Arabic letters!
+          let _measureCtx: CanvasRenderingContext2D | null = null;
+          const _widthCache = new Map<string, number>();
+          function measureArabicWidth(
+            text: string,
+            fontSize: number,
+            fontFamily: string,
+            fontWeight: number
+          ): number {
+            const key = `${fontWeight}|${fontSize}|${fontFamily}|${text}`;
+            const cached = _widthCache.get(key);
+            if (cached !== undefined) return cached;
+            let w = text.length * fontSize * 0.48;
+            if (typeof document !== "undefined") {
+              if (!_measureCtx) {
+                const c = document.createElement("canvas");
+                _measureCtx = c.getContext("2d");
+              }
+              if (_measureCtx) {
+                _measureCtx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
+                const m = _measureCtx.measureText(text).width;
+                if (m > 10) w = m;
+              }
+            }
+            _widthCache.set(key, w);
+            return w;
           }
 
-          interface ArrowDef {
-            d: string;
-            p0: [number, number];
-            p1: [number, number];
-            p2: [number, number];
-            startSec: number;
-            durSec: number;
-          }
-          const ARROWS: ArrowDef[] = [
-            { d: "M 1220 960 Q 1340 790 1440 665", p0: [1220, 960], p1: [1340, 790], p2: [1440, 665], startSec: 1.7, durSec: 0.9 },
-            { d: "M 940 960 Q 820 790 720 665", p0: [940, 960], p1: [820, 790], p2: [720, 665], startSec: 17.8, durSec: 0.6 },
-            { d: "M 1352 1030 Q 1390 1005 1416 985", p0: [1352, 1030], p1: [1390, 1005], p2: [1416, 985], startSec: 35.4, durSec: 0.6 },
-            { d: "M 808 1030 Q 770 1005 744 985", p0: [808, 1030], p1: [770, 1005], p2: [744, 985], startSec: 74.4, durSec: 0.6 },
-            { d: "M 1352 1245 Q 1390 1265 1416 1280", p0: [1352, 1245], p1: [1390, 1265], p2: [1416, 1280], startSec: 105.0, durSec: 0.5 },
-            { d: "M 808 1245 Q 770 1265 744 1280", p0: [808, 1245], p1: [770, 1265], p2: [744, 1280], startSec: 133.0, durSec: 0.5 },
-            { d: "M 1750 1554 Q 1750 1570 1750 1586", p0: [1750, 1554], p1: [1750, 1570], p2: [1750, 1586], startSec: 147.9, durSec: 0.5 },
-            { d: "M 1416 1755 Q 1405 1755 1394 1755", p0: [1416, 1755], p1: [1405, 1755], p2: [1394, 1755], startSec: 160.5, durSec: 0.5 },
-            { d: "M 746 1755 Q 735 1755 724 1755", p0: [746, 1755], p1: [735, 1755], p2: [724, 1755], startSec: 172.5, durSec: 0.5 },
-            { d: "M 1750 1924 Q 1750 1938 1750 1951", p0: [1750, 1924], p1: [1750, 1938], p2: [1750, 1951], startSec: 201.5, durSec: 0.5 },
-            { d: "M 1416 2132 Q 1405 2132 1394 2132", p0: [1416, 2132], p1: [1405, 2132], p2: [1394, 2132], startSec: 217.1, durSec: 0.5 },
-            { d: "M 746 2132 Q 735 2132 724 2132", p0: [746, 2132], p1: [735, 2132], p2: [724, 2132], startSec: 237.5, durSec: 0.5 },
-            { d: "M 1595 2314 Q 1595 2328 1595 2341", p0: [1595, 2314], p1: [1595, 2328], p2: [1595, 2341], startSec: 253.0, durSec: 0.5 },
-            { d: "M 1106 2500 Q 1080 2500 1054 2500", p0: [1106, 2500], p1: [1080, 2500], p2: [1054, 2500], startSec: 275.0, durSec: 0.5 },
-          ];
-
-          function quadBezier(p0: [number, number], p1: [number, number], p2: [number, number], t: number) {
-            const u = 1 - t;
+          // Exact aspect-fit rect so SVG stroke coordinates (0..1000) match the rendered image with zero offset!
+          function getFittedArtRect(boxW: number, boxH: number, assetW: number, assetH: number) {
+            const aw = assetW || 1280;
+            const ah = assetH || 720;
+            const scale = Math.min(boxW / aw, boxH / ah);
+            const w = aw * scale;
+            const h = ah * scale;
             return {
-              x: u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0],
-              y: u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1],
+              x: (boxW - w) / 2,
+              y: (boxH - h) / 2,
+              w,
+              h,
             };
           }
 
-          function getArtBox(s: SceneNode) {
-            if (s.type === "mini") {
-              return { x: s.x + 8, y: s.y + 8, w: s.w - 16, h: 152 };
-            }
-            if (s.type === "scroll") {
-              return { x: s.x + 145, y: s.y + 38, w: 350, h: 175 };
-            }
-            return { x: s.x + 28, y: s.y + 28, w: s.w - 56, h: s.h - 122 };
+          // Card internal geometry (horizontal split for bottom wide cards n11/n12, vertical stack for all others)
+          function getNodeLayout(node: V4Node) {
+            const isWideBottom = node.id === "n11" || node.id === "n12";
+            const padX = 22;
+            const artBox = isWideBottom
+              ? { x: node.w - 300, y: 26, w: 276, h: node.artH }
+              : { x: padX, y: 28, w: node.w - padX * 2, h: node.artH };
+            const textCenterX = isWideBottom ? (node.w - 310) / 2 : node.w / 2;
+            const textTopY = isWideBottom ? 48 : 30 + node.artH + 12;
+            return { isWideBottom, artBox, textCenterX, textTopY };
           }
 
-          function getStrokeTip(
-            sceneKey: string,
-            progress: number,
-            imgBox: { x: number; y: number; w: number; h: number }
-          ): { x: number; y: number; active: boolean } {
-            const data = STROKES_MAP[sceneKey];
-            if (!data || !data.strokes || data.strokes.length === 0 || progress <= 0 || progress >= 1) {
-              return { x: imgBox.x + imgBox.w * 0.5, y: imgBox.y + imgBox.h * 0.5, active: false };
-            }
-            const fitScale = Math.min(imgBox.w / data.w, imgBox.h / data.h);
-            const drawW = data.w * fitScale;
-            const drawH = data.h * fitScale;
-            const offX = imgBox.x + (imgBox.w - drawW) / 2;
-            const offY = imgBox.y + (imgBox.h - drawH) / 2;
+          function strokeToPath(pts: [number, number][]): string {
+            if (!pts || pts.length === 0) return "";
+            let d = `M ${pts[0][0]} ${pts[0][1]}`;
+            for (let i = 1; i < pts.length; i++) d += ` L ${pts[i][0]} ${pts[i][1]}`;
+            return d;
+          }
 
-            const totalLen = data.strokes.reduce((acc, s) => acc + Math.max(1, s.l), 0);
-            let target = progress * totalLen;
-            for (const s of data.strokes) {
-              const sl = Math.max(1, s.l);
-              if (target <= sl) {
-                const frac = target / sl;
+          function sampleStrokeTip(strokes: StrokeItem[], progress: number): [number, number] {
+            if (!strokes || strokes.length === 0) return [500, 500];
+            let total = 0;
+            for (const s of strokes) total += s.l;
+            let target = clamp01(progress) * total;
+
+            for (const s of strokes) {
+              if (target <= s.l || s === strokes[strokes.length - 1]) {
+                const frac = s.l > 0 ? clamp01(target / s.l) : 1;
                 const pts = s.p;
-                const idx = Math.min(pts.length - 1, Math.floor(frac * (pts.length - 1)));
-                const pt = pts[idx];
-                return {
-                  x: offX + pt[0] * fitScale,
-                  y: offY + pt[1] * fitScale,
-                  active: true,
-                };
+                if (pts.length === 1) return pts[0];
+                let segTotal = 0;
+                const segLens: number[] = [];
+                for (let i = 0; i < pts.length - 1; i++) {
+                  const sl = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+                  segLens.push(sl);
+                  segTotal += sl;
+                }
+                let segTarget = frac * segTotal;
+                for (let i = 0; i < segLens.length; i++) {
+                  if (segTarget <= segLens[i] || i === segLens.length - 1) {
+                    const sf = segLens[i] > 0 ? clamp01(segTarget / segLens[i]) : 1;
+                    return [lerp(pts[i][0], pts[i + 1][0], sf), lerp(pts[i][1], pts[i + 1][1], sf)];
+                  }
+                  segTarget -= segLens[i];
+                }
+                return pts[pts.length - 1];
               }
-              target -= sl;
+              target -= s.l;
             }
-            return { x: imgBox.x + imgBox.w * 0.5, y: imgBox.y + imgBox.h * 0.5, active: false };
+            return [500, 500];
           }
 
-          const StrokeMaskedArtwork: React.FC<{
-            sceneKey: string;
-            progress: number;
-            colorProgress: number;
-            width: number;
-            height: number;
-          }> = ({ sceneKey, progress, colorProgress, width, height }) => {
-            const data = STROKES_MAP[sceneKey];
-            const maskId = `mask_${sceneKey}`;
-            const paths = useMemo(() => {
-              if (!data || !data.strokes) return [];
-              let cum = 0;
-              const total = data.strokes.reduce((acc, s) => acc + Math.max(1, s.l), 0);
-              return data.strokes.map((s) => {
-                const sl = Math.max(1, s.l);
-                const startFrac = cum / total;
-                cum += sl;
-                const endFrac = cum / total;
-                const d = s.p
-                  .map((pt, i) => `${i === 0 ? "M" : "L"}${pt[0]},${pt[1]}`)
-                  .join(" ");
-                return { d, startFrac, endFrac, len: sl };
-              });
-            }, [data]);
+          function getNodeCam(n: V4Node) {
+            return {
+              cx: n.x + n.w / 2,
+              cy: n.y + n.h / 2 + (n.camOffsetY ?? 10),
+              scale: n.camZoom,
+            };
+          }
 
-            if (!data || progress <= 0.001) return null;
-
-            return (
-              <div
-                style={{
-                  position: "relative",
-                  width,
-                  height,
-                  overflow: "hidden",
-                  mixBlendMode: "multiply",
-                }}
-              >
-                <svg
-                  width={width}
-                  height={height}
-                  viewBox={`0 0 ${data.w} ${data.h}`}
-                  preserveAspectRatio="xMidYMid meet"
-                  style={{ position: "absolute", inset: 0 }}
-                >
-                  <defs>
-                    <mask id={maskId}>
-                      <rect x={0} y={0} width={data.w} height={data.h} fill="black" />
-                      {paths.map((item, idx) => {
-                        if (progress <= item.startFrac) return null;
-                        const localP = Math.min(
-                          1,
-                          (progress - item.startFrac) / Math.max(0.0001, item.endFrac - item.startFrac)
-                        );
-                        return (
-                          <path
-                            key={idx}
-                            d={item.d}
-                            fill="none"
-                            stroke="white"
-                            strokeWidth={28}
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeDasharray={item.len + 20}
-                            strokeDashoffset={(1 - localP) * (item.len + 20)}
-                          />
-                        );
-                      })}
-                    </mask>
-                  </defs>
-                  <image
-                    href={staticFile(`scenes/${sceneKey}_ink.png`)}
-                    x={0}
-                    y={0}
-                    width={data.w}
-                    height={data.h}
-                    preserveAspectRatio="xMidYMid meet"
-                    mask={`url(#${maskId})`}
-                  />
-                </svg>
-                {colorProgress > 0.01 && (
-                  <Img
-                    src={staticFile(`scenes/${sceneKey}_color.jpg`)}
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "contain",
-                      opacity: colorProgress,
-                      mixBlendMode: "multiply",
-                      filter: "contrast(1.06) brightness(1.05)",
-                    }}
-                  />
-                )}
-              </div>
+          // Strict exterior border-to-border arrow calculation so arrows NEVER cross inside cards!
+          function getEdgePoint(rect: { x: number; y: number; w: number; h: number }, tx: number, ty: number, pad = 12) {
+            const cx = rect.x + rect.w / 2;
+            const cy = rect.y + rect.h / 2;
+            const dx = tx - cx;
+            const dy = ty - cy;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return { x: cx, y: cy };
+            const hw = rect.w / 2 + pad;
+            const hh = rect.h / 2 + pad;
+            const s = Math.min(
+              Math.abs(dx) > 0.001 ? hw / Math.abs(dx) : 9999,
+              Math.abs(dy) > 0.001 ? hh / Math.abs(dy) : 9999
             );
+            return { x: cx + dx * s, y: cy + dy * s };
+          }
+
+          function getArrowCurve(fromRect: { x: number; y: number; w: number; h: number }, toNode: V4Node) {
+            const acx = fromRect.x + fromRect.w / 2;
+            const acy = fromRect.y + fromRect.h / 2;
+            const bcx = toNode.x + toNode.w / 2;
+            const bcy = toNode.y + toNode.h / 2;
+            const p1 = getEdgePoint(fromRect, bcx, bcy, 12);
+            const p2 = getEdgePoint(toNode, acx, acy, 14);
+            const dx = p2.x - p1.x;
+            const dy = p2.y - p1.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const bend = Math.min(48, dist * 0.16);
+            const mx = (p1.x + p2.x) / 2 - (dy / dist) * bend;
+            const my = (p1.y + p2.y) / 2 + (dx / dist) * bend;
+            return { x1: p1.x, y1: p1.y, mx, my, x2: p2.x, y2: p2.y, d: `M ${p1.x} ${p1.y} Q ${mx} ${my} ${p2.x} ${p2.y}` };
+          }
+
+          function sampleQuad(x1: number, y1: number, mx: number, my: number, x2: number, y2: number, t: number) {
+            const u = 1 - t;
+            return {
+              x: u * u * x1 + 2 * u * t * mx + t * t * x2,
+              y: u * u * y1 + 2 * u * t * my + t * t * y2,
+            };
+          }
+
+          const HUB_RECT = {
+            x: HUB_CX - HUB_RX,
+            y: HUB_CY - HUB_RY,
+            w: HUB_RX * 2,
+            h: HUB_RY * 2,
           };
 
-          export const QaryatRadialV3: React.FC = () => {
+          export const QaryatProV3: React.FC = () => {
             const frame = useCurrentFrame();
-            const { width: vw, height: vh } = useVideoConfig();
-            const sec = frame / FPS;
+            const { fps, width, height } = useVideoConfig();
+            const sec = frame / fps;
 
-            const camKeyframes: { t: number; cx: number; cy: number; scale: number }[] = [
-              { t: 0.0, cx: 1080, cy: 1125, scale: 1.45 },
-              { t: 1.6, cx: 1080, cy: 1125, scale: 1.45 },
-              { t: 2.8, cx: 1595, cy: 410, scale: 1.05 },
-              { t: 17.6, cx: 1595, cy: 410, scale: 1.05 },
-              { t: 18.8, cx: 565, cy: 410, scale: 1.05 },
-              { t: 35.0, cx: 565, cy: 410, scale: 1.05 },
-              { t: 36.2, cx: 1750, cy: 902, scale: 1.45 },
-              { t: 73.8, cx: 1750, cy: 902, scale: 1.45 },
-              { t: 75.0, cx: 410, cy: 902, scale: 1.45 },
-              { t: 102.8, cx: 410, cy: 902, scale: 1.45 },
-              { t: 103.8, cx: 1080, cy: 860, scale: 0.56 },
-              { t: 104.8, cx: 1080, cy: 860, scale: 0.56 },
-              { t: 106.0, cx: 1750, cy: 1348, scale: 1.45 },
-              { t: 132.5, cx: 1750, cy: 1348, scale: 1.45 },
-              { t: 133.8, cx: 410, cy: 1348, scale: 1.45 },
-              { t: 147.4, cx: 410, cy: 1348, scale: 1.45 },
-              { t: 148.6, cx: 1750, cy: 1755, scale: 1.5 },
-              { t: 160.2, cx: 1750, cy: 1755, scale: 1.5 },
-              { t: 161.4, cx: 1070, cy: 1755, scale: 1.5 },
-              { t: 172.2, cx: 1070, cy: 1755, scale: 1.5 },
-              { t: 173.3, cx: 400, cy: 1755, scale: 1.52 },
-              { t: 199.8, cx: 400, cy: 1755, scale: 1.52 },
-              { t: 200.6, cx: 1080, cy: 1500, scale: 0.55 },
-              { t: 201.4, cx: 1080, cy: 1500, scale: 0.55 },
-              { t: 202.4, cx: 1750, cy: 2132, scale: 1.48 },
-              { t: 216.8, cx: 1750, cy: 2132, scale: 1.48 },
-              { t: 218.0, cx: 1070, cy: 2132, scale: 1.48 },
-              { t: 237.2, cx: 1070, cy: 2132, scale: 1.48 },
-              { t: 238.4, cx: 400, cy: 2132, scale: 1.48 },
-              { t: 252.6, cx: 400, cy: 2132, scale: 1.48 },
-              { t: 253.8, cx: 1595, cy: 2502, scale: 1.1 },
-              { t: 274.5, cx: 1595, cy: 2502, scale: 1.1 },
-              { t: 275.8, cx: 565, cy: 2502, scale: 1.1 },
-              { t: 286.6, cx: 565, cy: 2502, scale: 1.1 },
-              { t: 288.5, cx: 1080, cy: 1350, scale: 0.5 },
-              { t: 303.5, cx: 1080, cy: 1350, scale: 0.5 },
-            ];
+            let activeIdx = 0;
+            for (let i = 0; i < V4_NODES.length; i++) {
+              if (sec >= V4_NODES[i].camStartSec) activeIdx = i;
+            }
 
-            let cx = 1080;
-            let cy = 1350;
-            let scale = 0.5;
-            for (let i = 0; i < camKeyframes.length - 1; i++) {
-              const a = camKeyframes[i];
-              const b = camKeyframes[i + 1];
-              if (sec >= a.t && sec <= b.t) {
-                const p = interpolate(sec, [a.t, b.t], [0, 1], {
-                  easing: Easing.inOut(Easing.cubic),
-                  extrapolateLeft: "clamp",
-                  extrapolateRight: "clamp",
-                });
-                cx = a.cx + (b.cx - a.cx) * p;
-                cy = a.cy + (b.cy - a.cy) * p;
-                scale = a.scale + (b.scale - a.scale) * p;
-                break;
+            // 1. Breathing Infographic Camera (Zoom-In per card -> Breathers -> Full Board 0.50 Reveal)
+            const camera = useMemo(() => {
+              if (sec >= ZOOM_OUT_START) {
+                const lastC = getNodeCam(V4_NODES[V4_NODES.length - 1]);
+                const t = Easing.inOut(Easing.cubic)(clamp01((sec - ZOOM_OUT_START) / 4.8));
+                return {
+                  cx: lerp(lastC.cx, BOARD_W / 2, t),
+                  cy: lerp(lastC.cy, BOARD_H / 2, t),
+                  scale: lerp(lastC.scale, 0.5, t),
+                };
               }
-            }
 
-            const halfW = vw / (2 * scale);
-            const halfH = vh / (2 * scale);
-            cx = Math.max(halfW, Math.min(BOARD_W - halfW, cx));
-            cy = Math.max(halfH, Math.min(BOARD_H - halfH, cy));
+              // Breather #1: Showcase the 3-mini-card strip (197.0s -> 201.8s)
+              if (sec >= 197.0 && sec < 201.8) {
+                const n08c = getNodeCam(V4_NODES[10]);
+                const ease = Easing.inOut(Easing.cubic)(clamp01((sec - 197.0) / 1.4));
+                return {
+                  cx: lerp(n08c.cx, 1470, ease),
+                  cy: lerp(n08c.cy, 1830, ease),
+                  scale: lerp(n08c.scale, 0.82, ease),
+                };
+              }
 
-            const hubTextP = interpolate(sec, [0.1, 1.1], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            });
-            const hubSubP = interpolate(sec, [1.1, 1.6], [0, 1], {
-              extrapolateLeft: "clamp",
-              extrapolateRight: "clamp",
-            });
+              const curr = V4_NODES[activeIdx];
+              const currC = getNodeCam(curr);
 
-            let handX = -9999;
-            let handY = -9999;
-            let handVisible = false;
+              if (activeIdx === 0) {
+                const t = Easing.out(Easing.cubic)(clamp01(sec / 0.8));
+                return { cx: currC.cx, cy: currC.cy, scale: lerp(1.6, currC.scale, t) };
+              }
 
-            if (sec >= 0.1 && sec <= 1.1) {
-              handX = 1235 - hubTextP * 310;
-              handY = 1140 + Math.sin(frame * 1.1) * 7;
-              handVisible = true;
-            } else if (sec > 1.1 && sec <= 1.6) {
-              handX = 1190 - hubSubP * 220;
-              handY = 1225 + Math.sin(frame * 1.1) * 5;
-              handVisible = true;
-            }
+              const prev = V4_NODES[activeIdx - 1];
+              const prevC = getNodeCam(prev);
+              const panDur = 0.85;
+              const local = sec - curr.camStartSec;
 
-            if (!handVisible) {
-              for (const arr of ARROWS) {
-                if (sec >= arr.startSec && sec <= arr.startSec + arr.durSec) {
-                  const ap = (sec - arr.startSec) / arr.durSec;
-                  const pt = quadBezier(arr.p0, arr.p1, arr.p2, ap);
-                  handX = pt.x;
-                  handY = pt.y;
-                  handVisible = true;
-                  break;
+              if (local < panDur) {
+                const t = Easing.inOut(Easing.cubic)(clamp01(local / panDur));
+                const dip = Math.sin(t * Math.PI) * 0.28;
+                return {
+                  cx: lerp(prevC.cx, currC.cx, t),
+                  cy: lerp(prevC.cy, currC.cy, t),
+                  scale: Math.max(0.55, lerp(prevC.scale, currC.scale, t) - dip),
+                };
+              }
+
+              return currC;
+            }, [sec, activeIdx]);
+
+            // 2. Pixel-Locked True Pen-on-Letter & Pen-on-Stroke Hand Tracker
+            const hand = useMemo(() => {
+              if (sec >= ZOOM_OUT_START) {
+                if (sec >= 292.4 && sec <= 299.2) {
+                  const t = clamp01((sec - 292.4) / 6.2);
+                  const closingW = measureArabicWidth(
+                    "قرية المصري.. إيد واحدة، وقلب واحد، وبيت واحد",
+                    44,
+                    cairoFont,
+                    800
+                  );
+                  const x = BOARD_W / 2 + closingW / 2 - t * closingW;
+                  const y = 2652 + Math.sin(t * 44 * Math.PI * 1.5) * 6;
+                  return { wx: x, wy: y, opacity: 1, angle: -2 + Math.sin(frame * 0.4) * 2 };
+                }
+                return { wx: BOARD_W / 2, wy: BOARD_H / 2, opacity: 0, angle: 0 };
+              }
+
+              if (sec >= 197.0 && sec < 201.8) {
+                return { wx: BOARD_W / 2, wy: BOARD_H / 2, opacity: 0, angle: 0 };
+              }
+
+              const node = V4_NODES[activeIdx];
+              const layout = getNodeLayout(node);
+
+              // A) Writing any active Arabic timed line (Pixel-Locked to emerging letter!)
+              for (let li = 0; li < node.lines.length; li++) {
+                const ln = node.lines[li];
+                if (sec >= ln.startSec && sec <= ln.endSec + 0.15) {
+                  const dur = Math.max(0.2, ln.endSec - ln.startSec);
+                  const t = clamp01((sec - ln.startSec) / dur);
+                  const fSize = ln.fontSize ?? (ln.isHadith ? 29 : 27);
+                  const fWeight = ln.weight ?? 800;
+                  const fFamily = ln.isHadith ? amiriFont : cairoFont;
+                  const textW = measureArabicWidth(ln.text, fSize, fFamily, fWeight);
+                  const rowH = ln.isHadith ? fSize * 1.48 : fSize * 1.42;
+                  const lineCenterY = node.y + layout.textTopY + li * rowH + rowH * 0.52;
+                  const lineCenterX = node.x + layout.textCenterX;
+                  const charCount = Math.max(6, ln.text.replace(/\s+/g, "").length);
+                  // Calligraphy up-down letter & tashkeel pen stroke motion!
+                  const strokeOscY = Math.sin(t * charCount * Math.PI * 1.75) * (ln.isHadith ? 8.5 : 6.5);
+                  const strokeOscX = Math.cos(t * charCount * Math.PI * 1.75) * 2.2;
+                  return {
+                    wx: lineCenterX + textW / 2 - t * textW + strokeOscX,
+                    wy: lineCenterY + strokeOscY,
+                    opacity: 1,
+                    angle: -2 + Math.sin(t * charCount * Math.PI * 0.9) * 3.5,
+                  };
                 }
               }
-            }
 
-            if (!handVisible) {
-              for (const s of SCENES) {
-                const { drawEnd, line1End, line2End, hasLine2 } = getTimings(s);
-                if (sec >= s.startSec && sec <= drawEnd) {
-                  const p = (sec - s.startSec) / Math.max(0.1, drawEnd - s.startSec);
-                  const tip = getStrokeTip(s.key, p, getArtBox(s));
-                  if (tip.active) {
-                    handX = tip.x;
-                    handY = tip.y;
-                    handVisible = true;
-                  }
-                  break;
-                } else if (sec > drawEnd && sec <= line1End) {
-                  const wp = (sec - drawEnd) / Math.max(0.1, line1End - drawEnd);
-                  const lineW = s.type === "mini" ? s.w * 0.7 : s.w * 0.56;
-                  const startX = s.x + s.w / 2 + lineW / 2;
-                  const y1 = s.type === "mini" ? s.y + s.h - 62 : s.y + s.h - 68;
-                  handX = startX - wp * lineW;
-                  handY = y1 + Math.sin(frame * 1.2) * 5;
-                  handVisible = true;
-                  break;
-                } else if (hasLine2 && sec > line1End && sec <= line2End) {
-                  const wp = (sec - line1End) / Math.max(0.1, line2End - line1End);
-                  const lineW = s.type === "mini" ? s.w * 0.68 : s.w * 0.52;
-                  const startX = s.x + s.w / 2 + lineW / 2;
-                  const y2 = s.type === "mini" ? s.y + s.h - 32 : s.y + s.h - 32;
-                  handX = startX - wp * lineW;
-                  handY = y2 + Math.sin(frame * 1.2) * 4;
-                  handVisible = true;
-                  break;
+              // B) Drawing connecting curved arrow
+              if (activeIdx > 0 && node.arrowFrom && sec < node.drawStartSec) {
+                const fromRect = node.arrowFrom === "hub" ? HUB_RECT : V4_NODES[activeIdx - 1];
+                const arr = getArrowCurve(fromRect, node);
+                const t = clamp01((sec - node.camStartSec) / Math.max(0.45, node.drawStartSec - node.camStartSec));
+                const pt = sampleQuad(arr.x1, arr.y1, arr.mx, arr.my, arr.x2, arr.y2, t);
+                return { wx: pt.x, wy: pt.y, opacity: 1, angle: -4 };
+              }
+
+              // C) Drawing illustration stroke-by-stroke with exact fitted-art coordinates
+              const inkEnd = node.drawStartSec + node.drawDurSec;
+              if (sec >= node.drawStartSec && sec <= inkEnd) {
+                const t = clamp01((sec - node.drawStartSec) / node.drawDurSec);
+                const asset = STROKES_DB[node.assetId];
+                const [nx, ny] = sampleStrokeTip(asset?.strokes || [], t);
+                const fit = getFittedArtRect(layout.artBox.w, layout.artBox.h, asset?.w || 1280, asset?.h || 720);
+                return {
+                  wx: node.x + layout.artBox.x + fit.x + (nx / 1000) * fit.w,
+                  wy: node.y + layout.artBox.y + fit.y + (ny / 1000) * fit.h,
+                  opacity: 1,
+                  angle: Math.sin(frame * 0.45) * 3.5,
+                };
+              }
+
+              // D) Drawing bold Red X over cigarettes
+              if (node.redCrossStartSec && sec >= node.redCrossStartSec && sec <= node.redCrossStartSec + 1.4) {
+                const lx = sec - node.redCrossStartSec;
+                const asset = STROKES_DB[node.assetId];
+                const fit = getFittedArtRect(layout.artBox.w, layout.artBox.h, asset?.w || 1024, asset?.h || 1024);
+                const bx = node.x + layout.artBox.x + fit.x;
+                const by = node.y + layout.artBox.y + fit.y;
+                if (lx < 0.7) {
+                  const t = clamp01(lx / 0.7);
+                  return { wx: bx + lerp(0.18, 0.82, t) * fit.w, wy: by + lerp(0.18, 0.82, t) * fit.h, opacity: 1, angle: -6 };
+                } else {
+                  const t = clamp01((lx - 0.7) / 0.7);
+                  return { wx: bx + lerp(0.82, 0.18, t) * fit.w, wy: by + lerp(0.18, 0.82, t) * fit.h, opacity: 1, angle: 4 };
                 }
               }
-            }
 
-            const tx = vw / 2 - cx * scale;
-            const ty = vh / 2 - cy * scale;
+              return { wx: node.x + node.w / 2, wy: node.y + node.h + 120, opacity: 0, angle: 0 };
+            }, [sec, activeIdx, frame]);
 
-            const handRenderW = handConfig.renderW;
-            const handRenderH = handConfig.renderH;
-            const nibX = handConfig.nibXRatio * handRenderW;
-            const nibY = handConfig.nibYRatio * handRenderH;
-            const wiggle = Math.sin(frame * 0.65) * 1.5;
+            const worldTransform = `translate(${width / 2}px, ${height / 2}px) scale(${camera.scale}) translate(${-camera.cx}px, ${-camera.cy}px)`;
+            const handScreenX = (hand.wx - camera.cx) * camera.scale + width / 2;
+            const handScreenY = (hand.wy - camera.cy) * camera.scale + height / 2;
+            const handScale = Math.max(0.78, Math.min(1.02, camera.scale * 0.62));
+            const closingProg = clamp01((sec - 292.4) / 6.2);
+            const stripOpacity = clamp01((sec - 172.8) / 0.6);
 
             return (
-              <AbsoluteFill style={{ backgroundColor: "#EAE0C8", overflow: "hidden" }}>
+              <AbsoluteFill
+                style={{
+                  backgroundColor: "#EFE5CE",
+                  overflow: "hidden",
+                  fontFamily: cairoFont,
+                }}
+              >
                 <Audio src={staticFile("voiceover.mp3")} />
 
+                {/* Warm Speckled Parchment Paper Texture */}
+                <div
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    background: "radial-gradient(circle at 50% 42%, #F6EFE0 0%, #EFE5CE 58%, #E5D7BA 100%)",
+                    pointerEvents: "none",
+                  }}
+                />
+                <svg
+                  style={{
+                    position: "absolute",
+                    inset: 0,
+                    width: "100%",
+                    height: "100%",
+                    opacity: 0.09,
+                    pointerEvents: "none",
+                  }}
+                >
+                  <filter id="parchmentGrain">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.72" numOctaves="3" stitchTiles="stitch" />
+                    <feColorMatrix type="saturate" values="0.2" />
+                  </filter>
+                  <rect width="100%" height="100%" filter="url(#parchmentGrain)" />
+                </svg>
+
+                {/* COMPACT 4:5 RADIAL INFOGRAPHIC BOARD (2160 x 2700) */}
                 <div
                   style={{
                     position: "absolute",
@@ -608,200 +800,144 @@ jobs:
                     width: BOARD_W,
                     height: BOARD_H,
                     transformOrigin: "0 0",
-                    transform: `translate(${tx}px, ${ty}px) scale(${scale})`,
-                    background: "radial-gradient(circle at 50% 45%, #F6EFE0 0%, #EFE5CE 65%, #E5D7BA 100%)",
-                    fontFamily: cairoFont,
-                    direction: "rtl",
+                    transform: worldTransform,
                   }}
                 >
+                  {/* Dark Forest-Green Double Outer Frame */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 22,
+                      border: "6px solid #14532D",
+                      borderRadius: 24,
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      inset: 34,
+                      border: "2px dashed rgba(20, 83, 45, 0.45)",
+                      borderRadius: 18,
+                      pointerEvents: "none",
+                    }}
+                  />
+
+                  {/* TOP CURVED DARK-GREEN RIBBON BANNER + GOLDEN RAYS */}
                   <svg
                     width={BOARD_W}
-                    height={BOARD_H}
-                    style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+                    height={225}
+                    viewBox="0 0 2160 225"
+                    style={{ position: "absolute", left: 0, top: 24, pointerEvents: "none" }}
                   >
-                    <defs>
-                      <filter id="paperNoise">
-                        <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch" />
-                        <feColorMatrix type="saturate" values="0" />
-                      </filter>
-                      <marker
-                        id="arrowHeadGreen"
-                        viewBox="0 0 12 12"
-                        refX="9"
-                        refY="6"
-                        markerWidth="8"
-                        markerHeight="8"
-                        orient="auto-start-reverse"
-                      >
-                        <path d="M 1 1 L 11 6 L 1 11 z" fill="#14532D" />
-                      </marker>
-                    </defs>
-                    <rect width={BOARD_W} height={BOARD_H} filter="url(#paperNoise)" opacity="0.06" />
-                    <rect
-                      x={22} y={22} width={BOARD_W - 44} height={BOARD_H - 44}
-                      rx={24} fill="none" stroke="#14532D" strokeWidth={5}
+                    {/* Golden Sunburst Rays Left & Right */}
+                    <g stroke="#F59E0B" strokeWidth="9" strokeLinecap="round">
+                      <line x1="360" y1="88" x2="295" y2="62" />
+                      <line x1="352" y1="115" x2="280" y2="115" />
+                      <line x1="360" y1="142" x2="295" y2="168" />
+                      <line x1="1800" y1="88" x2="1865" y2="62" />
+                      <line x1="1808" y1="115" x2="1880" y2="115" />
+                      <line x1="1800" y1="142" x2="1865" y2="168" />
+                    </g>
+                    {/* Ribbon Tails */}
+                    <path d="M 415 88 L 360 108 L 395 148 L 455 138 Z" fill="#0F3F22" stroke="#111827" strokeWidth="4" />
+                    <path d="M 1745 88 L 1800 108 L 1765 148 L 1705 138 Z" fill="#0F3F22" stroke="#111827" strokeWidth="4" />
+                    {/* Curved Main Ribbon */}
+                    <path
+                      d="M 410 68 Q 1080 28 1750 68 L 1732 162 Q 1080 122 428 162 Z"
+                      fill="#14532D"
+                      stroke="#111827"
+                      strokeWidth="5"
                     />
-                    <rect
-                      x={32} y={32} width={BOARD_W - 64} height={BOARD_H - 64}
-                      rx={18} fill="none" stroke="#14532D" strokeWidth={1.8} strokeDasharray="12 7" opacity="0.55"
-                    />
-
-                    {ARROWS.map((arr, idx) => {
-                      const ap = interpolate(sec, [arr.startSec, arr.startSec + arr.durSec], [0, 1], {
-                        extrapolateLeft: "clamp",
-                        extrapolateRight: "clamp",
-                      });
-                      if (ap <= 0.01) return null;
-                      return (
-                        <path
-                          key={idx}
-                          d={arr.d}
-                          fill="none"
-                          stroke="#14532D"
-                          strokeWidth={5.5}
-                          strokeLinecap="round"
-                          markerEnd={ap > 0.85 ? "url(#arrowHeadGreen)" : undefined}
-                          strokeDasharray={600}
-                          strokeDashoffset={(1 - ap) * 600}
-                        />
-                      );
-                    })}
+                    <text
+                      x="1080"
+                      y="112"
+                      textAnchor="middle"
+                      fill="#FBF6EC"
+                      fontSize="52"
+                      fontWeight="800"
+                      fontFamily={cairoFont}
+                    >
+                      قرية المصري.. إيد واحدة، وقلب واحد، وبيت واحد
+                    </text>
                   </svg>
 
+                  {/* CENTRAL RADIAL HUB: DOUBLE DARK-GREEN OVAL + GLOWING LIGHTBULB */}
                   <div
                     style={{
                       position: "absolute",
-                      left: 330,
-                      top: 34,
-                      width: 1500,
-                      height: 190,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                    }}
-                  >
-                    <svg width={1500} height={145} style={{ position: "absolute", top: 0, left: 0 }}>
-                      <path d="M 110 34 L 245 34 L 220 124 L 95 124 L 135 79 Z" fill="#0F3F22" stroke="#111827" strokeWidth={3} />
-                      <path d="M 1390 34 L 1255 34 L 1280 124 L 1405 124 L 1365 79 Z" fill="#0F3F22" stroke="#111827" strokeWidth={3} />
-                      <path
-                        d="M 210 18 Q 750 -4 1290 18 L 1265 118 Q 750 98 235 118 Z"
-                        fill="#14532D"
-                        stroke="#111827"
-                        strokeWidth={4}
-                      />
-                      <path d="M 55 48 L 92 60 M 45 80 L 88 80 M 58 112 L 94 100" stroke="#F59E0B" strokeWidth={6} strokeLinecap="round" />
-                      <path d="M 1445 48 L 1408 60 M 1455 80 L 1412 80 M 1442 112 L 1406 100" stroke="#F59E0B" strokeWidth={6} strokeLinecap="round" />
-                    </svg>
-                    <div
-                      style={{
-                        position: "relative",
-                        color: "#FFFFFF",
-                        fontSize: 60,
-                        fontWeight: 900,
-                        lineHeight: 1.05,
-                        marginTop: 18,
-                      }}
-                    >
-                      قرية المصري
-                    </div>
-                    <div
-                      style={{
-                        position: "relative",
-                        color: "#14532D",
-                        fontSize: 30,
-                        fontWeight: 800,
-                        marginTop: 42,
-                        backgroundColor: "rgba(245, 158, 11, 0.28)",
-                        padding: "3px 28px",
-                        borderRadius: 12,
-                      }}
-                    >
-                      إيد واحدة.. وقلب واحد.. وبيت واحد
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      position: "absolute",
-                      left: 780,
-                      top: 885,
-                      width: 600,
-                      height: 480,
+                      left: HUB_CX - HUB_RX,
+                      top: HUB_CY - HUB_RY,
+                      width: HUB_RX * 2,
+                      height: HUB_RY * 2,
+                      borderRadius: "50%",
+                      backgroundColor: "#FBF6EC",
+                      border: "7px solid #14532D",
+                      boxShadow: "0 0 0 10px #FBF6EC, 0 0 0 13px rgba(20,83,45,0.5)",
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
                       justifyContent: "center",
+                      direction: "rtl",
+                      zIndex: 4,
                     }}
                   >
-                    <svg width={600} height={480} style={{ position: "absolute", inset: 0 }}>
-                      <circle cx={300} cy={66} r={34} fill="#FDE047" stroke="#111827" strokeWidth={4} />
-                      <rect x={286} y={96} width={28} height={18} rx={4} fill="#9CA3AF" stroke="#111827" strokeWidth={3} />
-                      <path d="M 300 12 L 300 24 M 252 34 L 262 42 M 348 34 L 338 42 M 242 70 L 254 70 M 358 70 L 346 70" stroke="#F59E0B" strokeWidth={5} strokeLinecap="round" />
-                      <ellipse cx={300} cy={275} rx={272} ry={162} fill="#FBF6EC" stroke="#14532D" strokeWidth={7} />
-                      <ellipse cx={300} cy={275} rx={256} ry={146} fill="none" stroke="#14532D" strokeWidth={2.5} strokeDasharray="10 6" />
+                    {/* Glowing Lightbulb Top Accent */}
+                    <svg width="78" height="78" viewBox="0 0 80 80" style={{ position: "absolute", top: -54 }}>
+                      <g stroke="#F59E0B" strokeWidth="4.5" strokeLinecap="round">
+                        <line x1="40" y1="4" x2="40" y2="14" />
+                        <line x1="16" y1="14" x2="23" y2="21" />
+                        <line x1="64" y1="14" x2="57" y2="21" />
+                        <line x1="8" y1="36" x2="17" y2="36" />
+                        <line x1="72" y1="36" x2="63" y2="36" />
+                      </g>
                       <path
-                        d="M 455 320 Q 300 306 145 318"
-                        fill="none"
-                        stroke="#F59E0B"
-                        strokeWidth={11}
-                        strokeLinecap="round"
-                        opacity="0.88"
-                        strokeDasharray={340}
-                        strokeDashoffset={(1 - hubSubP) * 340}
+                        d="M 40 18 C 27 18 20 27 20 38 C 20 46 26 51 29 57 L 51 57 C 54 51 60 46 60 38 C 60 27 53 18 40 18 Z"
+                        fill="#FDE047"
+                        stroke="#111827"
+                        strokeWidth="3.5"
                       />
+                      <rect x="30" y="57" width="20" height="10" rx="3" fill="#9CA3AF" stroke="#111827" strokeWidth="3" />
                     </svg>
-                    <div
-                      style={{
-                        position: "relative",
-                        marginTop: 72,
-                        fontSize: 64,
-                        fontWeight: 900,
-                        color: "#111827",
-                        lineHeight: 1.15,
-                        clipPath: `inset(0 0 0 ${(1 - hubTextP) * 100}%)`,
-                      }}
-                    >
+                    <div style={{ fontSize: 52, fontWeight: 800, color: "#14532D", lineHeight: 1.15 }}>
                       قرية المصري
                     </div>
-                    <div
-                      style={{
-                        position: "relative",
-                        marginTop: 18,
-                        fontSize: 30,
-                        fontWeight: 800,
-                        color: "#14532D",
-                        clipPath: `inset(0 0 0 ${(1 - hubSubP) * 100}%)`,
-                      }}
-                    >
+                    <div style={{ fontSize: 28, fontWeight: 800, color: "#9A6708", marginTop: 4 }}>
                       التكافل والتعاون
                     </div>
+                    <svg width="220" height="12" viewBox="0 0 220 12" style={{ marginTop: 4 }}>
+                      <path d="M 10 7 Q 110 1 210 7" fill="none" stroke="#F59E0B" strokeWidth="6" strokeLinecap="round" />
+                    </svg>
                   </div>
 
-                  {sec >= 172.0 && (
+                  {/* GROUPED STRIP CONTAINER FOR THE 3 MINI-CARDS (مظاهر الخير والتكافل) */}
+                  {stripOpacity > 0 && (
                     <div
                       style={{
                         position: "absolute",
-                        left: 80,
-                        top: 1590,
-                        width: 640,
-                        height: 330,
-                        backgroundColor: "#FBF6EC",
-                        border: "3px solid #1F2937",
-                        borderRadius: 20,
+                        left: 848,
+                        top: 1602,
+                        width: 1244,
+                        height: 390,
+                        borderRadius: 24,
+                        border: "4px dashed #14532D",
+                        backgroundColor: "rgba(251, 246, 236, 0.55)",
+                        opacity: stripOpacity,
+                        pointerEvents: "none",
                       }}
                     >
                       <div
                         style={{
                           position: "absolute",
-                          top: -22,
+                          top: -24,
                           left: "50%",
                           transform: "translateX(-50%)",
                           backgroundColor: "#14532D",
-                          color: "#FFFFFF",
-                          fontSize: 28,
-                          fontWeight: 800,
-                          padding: "4px 28px",
+                          color: "#FBF6EC",
+                          padding: "4px 34px",
                           borderRadius: 999,
+                          fontSize: 26,
+                          fontWeight: 800,
                           whiteSpace: "nowrap",
                         }}
                       >
@@ -810,289 +946,370 @@ jobs:
                     </div>
                   )}
 
-                  {SCENES.map((s) => {
-                    if (sec < s.startSec - 0.1) return null;
-                    const { drawEnd, line1End, line2End, hasLine2 } = getTimings(s);
-                    const drawP = interpolate(sec, [s.startSec, drawEnd], [0, 1], {
-                      extrapolateLeft: "clamp",
-                      extrapolateRight: "clamp",
-                    });
-                    const colorP = interpolate(sec, [drawEnd - 1.2, drawEnd + 0.3], [0, 1], {
-                      extrapolateLeft: "clamp",
-                      extrapolateRight: "clamp",
-                    });
-                    const line1P = interpolate(sec, [drawEnd, line1End], [0, 1], {
-                      extrapolateLeft: "clamp",
-                      extrapolateRight: "clamp",
-                    });
-                    const line2P = hasLine2
-                      ? interpolate(sec, [line1End, line2End], [0, 1], {
-                          extrapolateLeft: "clamp",
-                          extrapolateRight: "clamp",
-                        })
-                      : 0;
-                    const cardOpacity = interpolate(sec, [s.startSec - 0.1, s.startSec + 0.3], [0, 1], {
-                      extrapolateLeft: "clamp",
-                      extrapolateRight: "clamp",
-                    });
-
-                    const artBox = getArtBox(s);
-
-                    if (s.type === "scroll") {
+                  {/* EXTERIOR CURVED DARK-GREEN ARROWS */}
+                  <svg
+                    width={BOARD_W}
+                    height={BOARD_H}
+                    style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: 2 }}
+                  >
+                    <defs>
+                      <marker id="greenArrowV4" markerWidth="13" markerHeight="13" refX="10" refY="6.5" orient="auto">
+                        <path d="M 1 1 L 11 6.5 L 1 12 z" fill="#14532D" />
+                      </marker>
+                    </defs>
+                    {V4_NODES.map((node, i) => {
+                      if (i === 0 || !node.arrowFrom) return null;
+                      const fromRect = node.arrowFrom === "hub" ? HUB_RECT : V4_NODES[i - 1];
+                      const arr = getArrowCurve(fromRect, node);
+                      const prog = clamp01((sec - node.camStartSec) / Math.max(0.45, node.drawStartSec - node.camStartSec));
+                      if (prog <= 0) return null;
                       return (
-                        <div
-                          key={s.id}
-                          style={{
-                            position: "absolute",
-                            left: s.x,
-                            top: s.y,
-                            width: s.w,
-                            height: s.h,
-                            opacity: cardOpacity,
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                          }}
-                        >
-                          <svg width={s.w} height={s.h} style={{ position: "absolute", inset: 0 }}>
-                            <path
-                              d={`M 26 24 Q ${s.w / 2} 14 ${s.w - 26} 24 L ${s.w - 18} ${s.h - 24} Q ${s.w / 2} ${s.h - 12} 18 ${s.h - 24} Z`}
-                              fill="#F1E1B8"
-                              stroke="#5C4422"
-                              strokeWidth={3.5}
-                            />
-                            <rect x={10} y={14} width={s.w - 20} height={18} rx={9} fill="#DEC58E" stroke="#5C4422" strokeWidth={3} />
-                            <rect x={10} y={s.h - 32} width={s.w - 20} height={18} rx={9} fill="#DEC58E" stroke="#5C4422" strokeWidth={3} />
-                          </svg>
-                          <div style={{ position: "relative", marginTop: 38 }}>
-                            <StrokeMaskedArtwork
-                              sceneKey={s.key}
-                              progress={drawP}
-                              colorProgress={colorP}
-                              width={artBox.w}
-                              height={artBox.h}
-                            />
-                          </div>
-                          <div
-                            style={{
-                              position: "relative",
-                              clipPath: `inset(0 0 0 ${(1 - line1P) * 100}%)`,
-                              fontFamily: amiriFont,
-                              fontSize: 28,
-                              fontWeight: 700,
-                              color: "#1F2937",
-                              textAlign: "center",
-                              padding: "4px 26px 0",
-                              lineHeight: 1.35,
-                            }}
-                          >
-                            {s.caption}
-                          </div>
-                          {s.subcaption && (
-                            <div
-                              style={{
-                                position: "relative",
-                                clipPath: `inset(0 0 0 ${(1 - line2P) * 100}%)`,
-                                fontFamily: amiriFont,
-                                fontSize: 22,
-                                fontWeight: 700,
-                                color: "#14532D",
-                                textAlign: "center",
-                                padding: "0 24px",
-                              }}
-                            >
-                              {s.subcaption}
-                            </div>
-                          )}
-                        </div>
+                        <path
+                          key={`arr-${node.id}`}
+                          d={arr.d}
+                          fill="none"
+                          stroke="#14532D"
+                          strokeWidth={6}
+                          strokeLinecap="round"
+                          strokeDasharray="1600"
+                          strokeDashoffset={1600 * (1 - prog)}
+                          markerEnd={prog > 0.85 ? "url(#greenArrowV4)" : undefined}
+                        />
                       );
-                    }
+                    })}
+                  </svg>
 
-                    if (s.type === "mini") {
-                      return (
-                        <div
-                          key={s.id}
-                          style={{
-                            position: "absolute",
-                            left: s.x,
-                            top: s.y,
-                            width: s.w,
-                            height: s.h,
-                            opacity: cardOpacity,
-                            backgroundColor: "#FFFDF7",
-                            border: "2.5px solid #14532D",
-                            borderRadius: 16,
-                            display: "flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            padding: "8px 6px",
-                          }}
-                        >
-                          <StrokeMaskedArtwork
-                            sceneKey={s.key}
-                            progress={drawP}
-                            colorProgress={colorP}
-                            width={artBox.w}
-                            height={artBox.h}
-                          />
-                          <div
-                            style={{
-                              clipPath: `inset(0 0 0 ${(1 - line1P) * 100}%)`,
-                              fontSize: 21,
-                              fontWeight: 900,
-                              color: "#14532D",
-                              textAlign: "center",
-                              marginTop: 6,
-                              lineHeight: 1.15,
-                            }}
-                          >
-                            {s.badge}
-                          </div>
-                          <div
-                            style={{
-                              clipPath: `inset(0 0 0 ${(1 - line2P) * 100}%)`,
-                              fontSize: 17,
-                              fontWeight: 700,
-                              color: "#374151",
-                              textAlign: "center",
-                              marginTop: 2,
-                            }}
-                          >
-                            {s.caption}
-                          </div>
-                        </div>
-                      );
-                    }
+                  {/* ALL 16 HAND-DRAWN CARDS, MINI-CARDS & HADITH PARCHMENT SCROLLS */}
+                  {V4_NODES.map((node) => {
+                    const firstEventSec = Math.min(
+                      node.drawStartSec,
+                      node.lines.length > 0 ? node.lines[0].startSec : node.drawStartSec
+                    );
+                    if (sec < firstEventSec - 0.35) return null;
+
+                    const cardIn = clamp01((sec - (firstEventSec - 0.35)) / 0.45);
+                    const inkProg = clamp01((sec - node.drawStartSec) / node.drawDurSec);
+                    const colorProg = clamp01((sec - (node.drawStartSec + node.drawDurSec - 0.25)) / 0.75);
+                    const asset = STROKES_DB[node.assetId];
+                    const strokes = asset?.strokes || [];
+                    const layout = getNodeLayout(node);
+                    const fit = getFittedArtRect(layout.artBox.w, layout.artBox.h, asset?.w || 1280, asset?.h || 720);
+
+                    let totalLen = 0;
+                    for (const s of strokes) totalLen += s.l;
+                    const curLen = inkProg * totalLen;
+                    let acc = 0;
+                    const maskId = `m4-${node.id}`;
+                    const x1Prog = node.redCrossStartSec ? clamp01((sec - node.redCrossStartSec) / 0.7) : 0;
+                    const x2Prog = node.redCrossStartSec ? clamp01((sec - (node.redCrossStartSec + 0.7)) / 0.7) : 0;
+
+                    const isScroll = node.variant === "scroll";
+                    const isMini = node.variant === "mini";
 
                     return (
                       <div
-                        key={s.id}
+                        key={node.id}
                         style={{
                           position: "absolute",
-                          left: s.x,
-                          top: s.y,
-                          width: s.w,
-                          height: s.h,
-                          opacity: cardOpacity,
-                          backgroundColor: "#FBF6EC",
-                          border: "3.2px solid #1F2937",
-                          borderRadius: 22,
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
+                          left: node.x,
+                          top: node.y,
+                          width: node.w,
+                          height: node.h,
+                          backgroundColor: isScroll ? "#F1E1B8" : "#FBF6EC",
+                          border: isScroll
+                            ? "4.5px solid #9A6708"
+                            : isMini
+                            ? "3.5px solid #14532D"
+                            : "4px solid #1E2926",
+                          borderRadius: isScroll ? 14 : 20,
+                          opacity: cardIn,
+                          zIndex: 3,
                         }}
                       >
+                        {/* Parchment Scroll Top & Bottom Roll Bars for Hadiths */}
+                        {isScroll && (
+                          <>
+                            <div
+                              style={{
+                                position: "absolute",
+                                left: -12,
+                                right: -12,
+                                top: -10,
+                                height: 18,
+                                borderRadius: 9,
+                                backgroundColor: "#D9B978",
+                                border: "3px solid #784F06",
+                              }}
+                            />
+                            <div
+                              style={{
+                                position: "absolute",
+                                left: -12,
+                                right: -12,
+                                bottom: -10,
+                                height: 18,
+                                borderRadius: 9,
+                                backgroundColor: "#D9B978",
+                                border: "3px solid #784F06",
+                              }}
+                            />
+                          </>
+                        )}
+
+                        {/* Dark-Green Pill Header */}
                         <div
                           style={{
                             position: "absolute",
                             top: -22,
-                            backgroundColor: "#14532D",
-                            color: "#FFFFFF",
-                            fontSize: 28,
-                            fontWeight: 800,
+                            left: "50%",
+                            transform: "translateX(-50%)",
+                            backgroundColor: isScroll ? "#9A6708" : "#14532D",
+                            color: "#FBF6EC",
                             padding: "4px 28px",
                             borderRadius: 999,
-                            border: "2px solid #111827",
+                            fontSize: isMini ? 22 : 25,
+                            fontWeight: 800,
                             whiteSpace: "nowrap",
+                            direction: "rtl",
+                            zIndex: 5,
                           }}
                         >
-                          {s.badge}
+                          {node.pill}
                         </div>
 
-                        <div style={{ position: "relative", marginTop: 28, width: artBox.w, height: artBox.h }}>
-                          <StrokeMaskedArtwork
-                            sceneKey={s.key}
-                            progress={drawP}
-                            colorProgress={colorP}
-                            width={artBox.w}
-                            height={artBox.h}
-                          />
-                          {s.hasRedX && line1P > 0.05 && (
+                        {/* ARTWORK WRAPPER (EXACT FITTED RECT FOR PIXEL-LOCKED STROKES & MULTIPLY BLEND) */}
+                        <div
+                          style={{
+                            position: "absolute",
+                            left: layout.artBox.x + fit.x,
+                            top: layout.artBox.y + fit.y,
+                            width: fit.w,
+                            height: fit.h,
+                          }}
+                        >
+                          {/* Layer 1: Stroke-by-Stroke Ink Outline */}
+                          {inkProg > 0 && (
                             <svg
-                              width={artBox.w}
-                              height={artBox.h}
+                              width={fit.w}
+                              height={fit.h}
+                              viewBox="0 0 1000 1000"
+                              preserveAspectRatio="none"
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                mixBlendMode: "multiply",
+                                opacity: colorProg > 0.9 ? 1 - (colorProg - 0.9) * 8 : 1,
+                              }}
+                            >
+                              <defs>
+                                <mask id={maskId}>
+                                  <rect x="0" y="0" width="1000" height="1000" fill="black" />
+                                  {strokes.map((s, si) => {
+                                    const startL = acc;
+                                    acc += s.l;
+                                    if (curLen <= startL) return null;
+                                    const drawn = Math.min(s.l, curLen - startL);
+                                    return (
+                                      <path
+                                        key={si}
+                                        d={strokeToPath(s.p)}
+                                        fill="none"
+                                        stroke="white"
+                                        strokeWidth={46}
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        strokeDasharray={s.l + 4}
+                                        strokeDashoffset={Math.max(0, s.l - drawn)}
+                                      />
+                                    );
+                                  })}
+                                </mask>
+                              </defs>
+                              <image
+                                href={staticFile(`scenes/${node.assetId}_ink.png`)}
+                                x="0"
+                                y="0"
+                                width="1000"
+                                height="1000"
+                                preserveAspectRatio="none"
+                                mask={`url(#${maskId})`}
+                              />
+                            </svg>
+                          )}
+
+                          {/* Layer 2: Seamless Watercolor Fill (contrast+brightness melts paper edge invisibly!) */}
+                          {colorProg > 0 && (
+                            <Img
+                              src={staticFile(`scenes/${node.assetId}_color.jpg`)}
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                width: "100%",
+                                height: "100%",
+                                objectFit: "fill",
+                                mixBlendMode: "multiply",
+                                filter: "contrast(1.06) brightness(1.05)",
+                                opacity: colorProg,
+                              }}
+                            />
+                          )}
+
+                          {/* Bold Red X over Cigarettes */}
+                          {x1Prog > 0 && (
+                            <svg
+                              width={fit.w}
+                              height={fit.h}
+                              viewBox="0 0 100 100"
                               style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
                             >
-                              <path
-                                d={`M ${artBox.w * 0.34} ${artBox.h * 0.14} L ${artBox.w * 0.66} ${artBox.h * 0.86}`}
+                              <line
+                                x1="18" y1="18" x2="82" y2="82"
                                 stroke="#DC2626"
-                                strokeWidth={18}
+                                strokeWidth="10"
                                 strokeLinecap="round"
-                                strokeDasharray={400}
-                                strokeDashoffset={(1 - line1P) * 400}
+                                strokeDasharray="110"
+                                strokeDashoffset={110 * (1 - x1Prog)}
                               />
-                              <path
-                                d={`M ${artBox.w * 0.66} ${artBox.h * 0.14} L ${artBox.w * 0.34} ${artBox.h * 0.86}`}
-                                stroke="#DC2626"
-                                strokeWidth={18}
-                                strokeLinecap="round"
-                                strokeDasharray={400}
-                                strokeDashoffset={(1 - Math.max(0, (line1P - 0.3) / 0.7)) * 400}
-                              />
+                              {x2Prog > 0 && (
+                                <line
+                                  x1="82" y1="18" x2="18" y2="82"
+                                  stroke="#DC2626"
+                                  strokeWidth="10"
+                                  strokeLinecap="round"
+                                  strokeDasharray="110"
+                                  strokeDashoffset={110 * (1 - x2Prog)}
+                                />
+                              )}
                             </svg>
                           )}
                         </div>
 
-                        <div style={{ textAlign: "center", padding: "4px 18px 0" }}>
-                          <div
-                            style={{
-                              clipPath: `inset(0 0 0 ${(1 - line1P) * 100}%)`,
-                              fontSize: 30,
-                              fontWeight: 900,
-                              color: "#111827",
-                              lineHeight: 1.2,
-                            }}
-                          >
-                            ✓ {s.caption}
-                          </div>
-                          {s.subcaption && (
+                        {/* VOICE-SYNCED ARABIC LINES (WRITTEN ONE LINE AT A TIME, PIXEL-LOCKED TO PEN NIB!) */}
+                        {node.lines.map((ln, li) => {
+                          const dur = Math.max(0.2, ln.endSec - ln.startSec);
+                          const cProg = clamp01((sec - ln.startSec) / dur);
+                          if (cProg <= 0) return null;
+                          const fSize = ln.fontSize ?? (ln.isHadith ? 29 : 27);
+                          const fWeight = ln.weight ?? 800;
+                          const fFamily = ln.isHadith ? amiriFont : cairoFont;
+                          const rowH = ln.isHadith ? fSize * 1.48 : fSize * 1.42;
+                          const topY = layout.textTopY + li * rowH;
+
+                          return (
                             <div
+                              key={`${node.id}-ln-${li}`}
                               style={{
-                                clipPath: `inset(0 0 0 ${(1 - line2P) * 100}%)`,
-                                fontSize: 22,
-                                fontWeight: 700,
-                                color: "#14532D",
-                                marginTop: 4,
+                                position: "absolute",
+                                left: layout.textCenterX,
+                                top: topY,
+                                transform: "translateX(-50%)",
+                                direction: "rtl",
+                                textAlign: "center",
+                                whiteSpace: "nowrap",
                               }}
                             >
-                              {s.subcaption}
+                              <span
+                                style={{
+                                  display: "inline-block",
+                                  fontFamily: fFamily,
+                                  fontSize: fSize,
+                                  fontWeight: fWeight,
+                                  color: ln.color,
+                                  lineHeight: 1.35,
+                                  whiteSpace: "nowrap",
+                                  clipPath: `inset(0% 0% 0% ${(1 - cProg) * 100}%)`,
+                                }}
+                              >
+                                {ln.text}
+                              </span>
+                              {ln.underline && cProg > 0.85 && (
+                                <div style={{ display: "flex", justifyContent: "center", marginTop: -4 }}>
+                                  <svg width="210" height="7" viewBox="0 0 210 7">
+                                    <path
+                                      d="M 205 4 Q 105 1 5 4"
+                                      fill="none"
+                                      stroke="#F59E0B"
+                                      strokeWidth="3.5"
+                                      strokeLinecap="round"
+                                    />
+                                  </svg>
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
+                          );
+                        })}
                       </div>
                     );
                   })}
 
-                  {handVisible && (
-                    <Img
-                      src={staticFile("hand-anime-long.png")}
+                  {/* CLOSING DU'A BANNER AT VERY BOTTOM (WRITTEN BY HAND AFTER FULL-BOARD ZOOM-OUT!) */}
+                  {closingProg > 0 && (
+                    <div
                       style={{
                         position: "absolute",
-                        left: handX - nibX,
-                        top: handY - nibY + wiggle,
-                        width: handRenderW,
-                        height: handRenderH,
-                        pointerEvents: "none",
+                        left: BOARD_W / 2,
+                        top: 2618,
+                        transform: "translateX(-50%)",
+                        direction: "rtl",
+                        zIndex: 6,
                       }}
-                    />
+                    >
+                      <span
+                        style={{
+                          display: "inline-block",
+                          backgroundColor: "#14532D",
+                          color: "#FBF6EC",
+                          padding: "8px 46px",
+                          borderRadius: 14,
+                          border: "3.5px solid #F59E0B",
+                          fontSize: 44,
+                          fontWeight: 800,
+                          whiteSpace: "nowrap",
+                          clipPath: `inset(0% 0% 0% ${(1 - closingProg) * 100}%)`,
+                        }}
+                      >
+                        قرية المصري.. إيد واحدة، وقلب واحد، وبيت واحد
+                      </span>
+                    </div>
                   )}
                 </div>
+
+                {/* FULL-FOREARM 2D ANIME DRAWING HAND (ZERO DROP-SHADOW GLITCHING!) */}
+                {hand.opacity > 0.01 && (
+                  <Img
+                    src={staticFile(HAND_ASSET)}
+                    style={{
+                      position: "absolute",
+                      left: handScreenX - HAND_NIB_RX * HAND_W * handScale,
+                      top: handScreenY - HAND_NIB_RY * HAND_H * handScale,
+                      width: HAND_W * handScale,
+                      height: HAND_H * handScale,
+                      opacity: hand.opacity,
+                      transformOrigin: `${HAND_NIB_RX * HAND_W * handScale}px ${HAND_NIB_RY * HAND_H * handScale}px`,
+                      transform: `rotate(${hand.angle}deg)`,
+                      pointerEvents: "none",
+                      zIndex: 20,
+                    }}
+                  />
+                )}
               </AbsoluteFill>
             );
           };
-          TSX_EOF
+          EOF
 
-          cat << 'ROOT_EOF' > src/Root.tsx
+      - name: Register 4x5 Portrait QaryatProV3 in src/Root.tsx
+        run: |
+          cat << 'EOF' > src/Root.tsx
           import React from "react";
           import { Composition } from "remotion";
-          import { QaryatRadialV3 } from "./QaryatRadialV3";
+          import { QaryatProV3 } from "./pro/QaryatProV3";
 
           export const RemotionRoot: React.FC = () => {
             return (
               <>
                 <Composition
-                  id="QaryatRadialV3"
-                  component={QaryatRadialV3}
+                  id="QaryatProV3"
+                  component={QaryatProV3}
                   durationInFrames={9105}
                   fps={30}
                   width={1080}
@@ -1101,67 +1318,105 @@ jobs:
               </>
             );
           };
-          ROOT_EOF
+          EOF
 
-      - name: Commit V3.3 source to main
+      - name: Commit V4 True-Handwriting Engine to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add src/QaryatRadialV3.tsx src/Root.tsx src/handConfig.json public/hand-anime-long.png || true
-          git diff --cached --quiet || git commit -m "Fix V3.3 single-line interpolate guard for Chunk 2"
+          git add src/pro src/Root.tsx
+          if [ -f "public/hand-anime-long.png" ]; then git add public/hand-anime-long.png; fi
+          git diff --cached --quiet || git commit -m "Upgrade to V4 True Pen-on-Letter Radial Infographic 4x5"
           git push origin main
 
   render-chunks:
     needs: prepare-v3
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        chunk: [0, 1, 2, 3]
+        include:
+          - chunk: 0
+            range: "0-2275"
+          - chunk: 1
+            range: "2276-4550"
+          - chunk: 2
+            range: "4551-6825"
+          - chunk: 3
+            range: "6826-9104"
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout updated main
+        uses: actions/checkout@v4
         with:
           ref: main
-      - uses: actions/setup-node@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - run: npm ci
-      - name: Render Chunk ${{ matrix.chunk }}
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Render V4 chunk ${{ matrix.chunk }} (${{ matrix.range }})
         run: |
-          START=$(( ${{ matrix.chunk }} * 2277 ))
-          END=$(( START + 2276 ))
-          if [ $END -gt 9104 ]; then END=9104; fi
-          npx remotion render src/index.ts QaryatRadialV3 chunk-${{ matrix.chunk }}.mp4 \
-            --frames=${START}-${END} --concurrency=2 --gl=angle
-      - uses: actions/upload-artifact@v4
+          mkdir -p out
+          npx remotion render src/index.ts QaryatProV3 out/chunk_${{ matrix.chunk }}.mp4 \
+            --frames=${{ matrix.range }} \
+            --muted \
+            --codec=h264 \
+            --crf=20 \
+            --concurrency=2
+
+      - name: Upload chunk ${{ matrix.chunk }}
+        uses: actions/upload-artifact@v4
         with:
-          name: v3-chunk-${{ matrix.chunk }}
-          path: chunk-${{ matrix.chunk }}.mp4
+          name: pro-v4-chunk-${{ matrix.chunk }}
+          path: out/chunk_${{ matrix.chunk }}.mp4
+          retention-days: 2
 
   stitch-final:
     needs: render-chunks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout updated main
+        uses: actions/checkout@v4
         with:
           ref: main
+
       - name: Install FFmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: v3-chunk-*
-          merge-multiple: true
-      - name: Stitch Final MP4 (Clean H.264 Re-encode — Zero Glitching)
         run: |
-          printf "file 'chunk-0.mp4'\nfile 'chunk-1.mp4'\nfile 'chunk-2.mp4'\nfile 'chunk-3.mp4'\n" > list.txt
-          ffmpeg -y -f concat -safe 0 -i list.txt -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart qaryat-elmasry-v3-infographic.mp4
-          ls -lh qaryat-elmasry-v3-infographic.mp4
-      - uses: actions/upload-artifact@v4
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+
+      - name: Download all 4 HD chunks
+        uses: actions/download-artifact@v4
         with:
-          name: qaryat-elmasry-v3-infographic
-          path: qaryat-elmasry-v3-infographic.mp4
-      - name: Publish to GitHub Releases
+          pattern: pro-v4-chunk-*
+          path: chunks
+          merge-multiple: true
+
+      - name: Clean H.264 Stitch & Mux Voiceover (Zero Macroblock Artifacts)
+        run: |
+          mkdir -p out
+          printf "file '%s/chunks/chunk_0.mp4'\nfile '%s/chunks/chunk_1.mp4'\nfile '%s/chunks/chunk_2.mp4'\nfile '%s/chunks/chunk_3.mp4'\n" "$PWD" "$PWD" "$PWD" "$PWD" > concat.txt
+          ffmpeg -y -f concat -safe 0 -i concat.txt -i public/voiceover.mp3 \
+            -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
+            -c:a aac -b:a 192k -movflags +faststart -shortest \
+            out/qaryat-elmasry-v4-infographic.mp4
+          ls -lh out/qaryat-elmasry-v4-infographic.mp4
+
+      - name: Upload Final V4 MP4 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: qaryat-elmasry-v4-infographic
+          path: out/qaryat-elmasry-v4-infographic.mp4
+          retention-days: 14
+
+      - name: Publish direct MP4 download in Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3-infographic-v3
-          name: "فيديو قرية المصري - النسخة النهائية (ذراع كامل + كتابة سطر بسطر + بدون تشويش)"
-          files: qaryat-elmasry-v3-infographic.mp4
+          tag_name: v4-true-handwriting-${{ github.run_number }}
+          name: "قرية المصري — النسخة V4 كتابة حقيقية حرف بحرف وإنفوجرافيك 4x5 (#${{ github.run_number }})"
+          files: out/qaryat-elmasry-v4-infographic.mp4
